@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Azimut Sol y Luna</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e14'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2394a3b8' stroke-opacity='.35' stroke-width='2'/%3E%3Cline x1='24' y1='40' x2='48' y2='20' stroke='%23ffb300' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='24' y1='40' x2='50' y2='48' stroke='%2338bdf8' stroke-width='3' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='20' r='5.5' fill='%23ffb300'/%3E%3Ccircle cx='50' cy='48' r='4.5' fill='%2338bdf8'/%3E%3Ccircle cx='24' cy='40' r='4' fill='%23ffffff' stroke='%230f172a' stroke-width='2'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg-app: #0b0e14;
+      --bg-glass: rgba(16, 20, 29, 0.84);
+      --bg-glass-hover: rgba(30, 38, 54, 0.94);
+      --border-glass: rgba(255, 255, 255, 0.14);
+      --text-main: #f3f6fc;
+      --text-muted: #94a3b8;
+      --sun-color: #ffb300;
+      --moon-color: #38bdf8;
+      --accent: #6366f1;
+      --danger: #f87171;
+      --ok: #34d399;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #map-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #map-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Botones flotantes solo con iconos */
+    .btn-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-glass);
+      color: var(--text-main);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      padding: 0;
+      position: relative;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-glass-hover);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.92);
+    }
+
+    .btn-icon svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .btn-icon.active-sun {
+      color: var(--sun-color);
+      border-color: rgba(255, 179, 0, 0.55);
+      background: rgba(255, 179, 0, 0.17);
+    }
+
+    .btn-icon.active-moon {
+      color: var(--moon-color);
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.17);
+    }
+
+    .btn-icon.active-lock {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .btn-icon.active-generic {
+      color: #a5b4fc;
+      border-color: rgba(165, 180, 252, 0.55);
+    }
+
+    .btn-icon.hidden {
+      display: none !important;
+    }
+
+    /* Cabecera superior adaptable sin desbordes */
+    .top-bar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+      max-width: calc(50vw - 16px);
+    }
+
+    .top-left-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-right {
+      align-items: flex-end;
+    }
+
+    /* HUD numérico minimalista */
+    .hud-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 11px;
+      border-radius: 13px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .hud-pill.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .hud-row svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      flex-shrink: 0;
+    }
+
+    .hud-sun { color: var(--sun-color); }
+    .hud-moon { color: var(--moon-color); }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: var(--ok);
+      box-shadow: 0 0 6px var(--ok);
+    }
+
+    .net-dot.offline {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    /* Menú desplegable de capas */
+    .dropdown-panel {
+      position: absolute;
+      top: 0;
+      right: 52px;
+      display: none;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 15px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+
+    .dropdown-panel.open {
+      display: flex;
+    }
+
+    .dropdown-panel .btn-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: none;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .dropdown-panel .btn-icon.selected {
+      background: rgba(99, 102, 241, 0.28);
+      border-color: rgba(129, 140, 248, 0.65);
+      color: #c7d2fe;
+    }
+
+    /* Barra inferior principal */
+    .dock-bottom {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      gap: 8px;
+      padding: 7px;
+      border-radius: 19px;
+      background: rgba(12, 16, 23, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+    }
+
+    /* Popover de fecha */
+    .date-popover {
+      position: fixed;
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1001;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 16px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      max-width: calc(100vw - 20px);
+    }
+
+    .date-popover.open {
+      display: flex;
+    }
+
+    .date-popover input[type="date"] {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      color-scheme: dark;
+      font-family: inherit;
+    }
+
+    /* Tooltip por pulsación prolongada */
+    #longpress-tooltip {
+      position: fixed;
+      z-index: 3000;
+      background: rgba(10, 13, 20, 0.96);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -6px) scale(0.96);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #longpress-tooltip.visible {
+      opacity: 1;
+      transform: translate(-50%, -12px) scale(1);
+    }
+
+    /* Toast breve */
+    #toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 3001;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modales (Ayuda y Ubicaciones/Copia) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(5, 8, 14, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #121722;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+      color: var(--text-main);
+      user-select: text;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-section {
+      margin: 12px 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .modal-section ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+
+    .modal-section li {
+      margin-bottom: 5px;
+    }
+
+    .btn-action {
+      background: rgba(99, 102, 241, 0.22);
+      color: #e0e7ff;
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-action:hover {
+      background: rgba(99, 102, 241, 0.34);
+    }
+
+    .btn-action.secondary {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: var(--text-main);
+    }
+
+    .btn-action.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .spot-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .spot-form input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .spot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .spot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .spot-info {
+      min-width: 0;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .spot-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spot-coords {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .sw-warn {
+      color: #fbbf24;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .made-by {
+      margin-top: 8px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="map-canvas"></canvas>
+
+  <!-- Cabecera superior adaptable -->
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="top-left-row">
+        <button id="btn-help" class="btn-icon" data-tip="Ayuda, instalación y versión">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="net-dot" class="net-dot"></span>
+        </button>
+
+        <button id="btn-install" class="btn-icon hidden" data-tip="Instalar aplicación en el dispositivo">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+
+        <button id="btn-spots" class="btn-icon" data-tip="Puntos guardados y copia de seguridad">
+          <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+
+      <div id="hud" class="hud-pill">
+        <div class="hud-row hud-sun">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span id="hud-sun-val">--:-- · ---°</span>
+        </div>
+        <div class="hud-row hud-moon">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span id="hud-moon-val">--:-- · ---°</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div style="position: relative;">
+        <button id="btn-layers" class="btn-icon" data-tip="Selector de capas del mapa">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+
+        <div id="layers-menu" class="dropdown-panel">
+          <button class="btn-icon selected" data-layer="hybrid" data-tip="Google Híbrido (Satélite + Calles)">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </button>
+          <button class="btn-icon" data-layer="satellite" data-tip="Google Satélite puro">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <button class="btn-icon" data-layer="roadmap" data-tip="Google Mapa estándar">
+            <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          </button>
+          <button class="btn-icon" data-layer="terrain" data-tip="Google Relieve / Topográfico">
+            <svg viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2L8 3z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-gps" class="btn-icon" data-tip="Centrar en mi ubicación GPS">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+      </button>
+
+      <button id="btn-hud" class="btn-icon active-generic" data-tip="Mostrar u ocultar datos de hora y grados">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </button>
+
+      <button id="btn-zoom-in" class="btn-icon" data-tip="Acercar mapa">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+
+      <button id="btn-zoom-out" class="btn-icon" data-tip="Alejar mapa">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Popover de fecha -->
+  <div id="date-popover" class="date-popover">
+    <button id="btn-prev-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día anterior">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <input type="date" id="date-input" aria-label="Fecha" />
+    <button id="btn-today" class="btn-icon" style="width:38px;height:38px;" data-tip="Volver a hoy">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>
+    </button>
+    <button id="btn-next-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día siguiente">
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+
+  <!-- Barra inferior principal -->
+  <div class="dock-bottom">
+    <button id="btn-sun" class="btn-icon active-sun" data-tip="Mostrar u ocultar línea de salida del Sol">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+
+    <button id="btn-moon" class="btn-icon active-moon" data-tip="Mostrar u ocultar línea de salida de la Luna">
+      <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+
+    <button id="btn-date" class="btn-icon" data-tip="Elegir fecha de observación">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </button>
+
+    <button id="btn-lock" class="btn-icon" data-tip="Bloquear punto para hacer zoom sin moverlo">
+      <svg id="icon-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+    </button>
+
+    <button id="btn-center" class="btn-icon" data-tip="Centrar mapa en el punto marcado">
+      <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    </button>
+  </div>
+
+  <!-- Modal de Puntos Guardados y Copia (.json) -->
+  <div id="modal-spots" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Puntos guardados y copia</h2>
+        <button id="close-spots" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="spot-form">
+        <input id="spot-name-input" type="text" placeholder="Nombre del punto actual..." maxlength="60" />
+        <button id="btn-save-spot" class="btn-action">Guardar</button>
+      </div>
+
+      <div id="spot-list" class="spot-list"></div>
+
+      <div class="modal-section" style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+        <strong>Copia de seguridad local</strong>
+        <div class="btn-row">
+          <button id="btn-export" class="btn-action secondary">Exportar copia (.json)</button>
+          <button id="btn-import" class="btn-action secondary">Importar copia (.json)</button>
+          <input id="import-file" type="file" accept=".json,application/json" style="display:none;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Ayuda, Instalación y Versión -->
+  <div id="modal-help" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Azimut Sol y Luna</h2>
+        <button id="close-help" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-section">
+        Calcula el acimut exacto (grados respecto al Norte) por donde salen el <strong>Sol</strong> (línea dorada continua) y la <strong>Luna</strong> (línea azul discontinua) desde cualquier punto del mapa, funcionando incluso sin conexión.
+      </div>
+
+      <div class="modal-section">
+        <strong>Instrucciones de uso:</strong>
+        <ul>
+          <li>Toca en el mapa para situar tu punto de cámara o pulsa el botón GPS.</li>
+          <li>Activa el <strong>candado</strong> para bloquear el punto y poder ampliar el mapa al máximo sin moverlo.</li>
+          <li>Mantén pulsado cualquier botón durante medio segundo para ver su <strong>tooltip</strong> explicativo.</li>
+          <li>Cambia entre Satélite, Híbrido, Mapa o Relieve en el desplegable de capas.</li>
+          <li>Guarda ubicaciones favoritas y exporta o importa tus datos en formato <code>.json</code>.</li>
+        </ul>
+      </div>
+
+      <div class="modal-section" id="install-help-section">
+        <strong>Instalar como app:</strong>
+        <div id="install-help-text" style="margin-top:4px;">
+          Si no aparece el botón de instalar, abre el menú <strong>⋮</strong> de Chrome y elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.
+        </div>
+        <div class="btn-row">
+          <button id="btn-install-modal" class="btn-action hidden">Instalar</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div>Versión de la PWA: <span id="ver-app"></span> · Última versión: <span id="ver-date"></span></div>
+        <div>Service Worker activo: <span id="ver-sw">comprobando...</span></div>
+        <div id="sw-mismatch-warn" class="sw-warn" style="display:none;"></div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-check-update" class="btn-action secondary" style="padding:6px 10px;font-size:12px;">Buscar actualización</button>
+        </div>
+        <div class="made-by">Made with AI by Javinet3D</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="longpress-tooltip"></div>
+  <div id="toast"></div>
+
+  <script>
+    const APP_VERSION = '1.0.0';
+    const APP_DATE = '23/12/2026';
+    const EXPECTED_CACHE = 'azimut-sol-luna-v1.0.0';
+
+    /* =========================================================================
+       1. MOTOR ASTRONÓMICO (SunCalc integrado sin dependencias)
+       ========================================================================= */
+    const Astro = (() => {
+      const PI = Math.PI, sin = Math.sin, cos = Math.cos, tan = Math.tan,
+            asin = Math.asin, atan = Math.atan2, acos = Math.acos, rad = PI / 180;
+      const dayMs = 86400000, J1970 = 2440588, J2000 = 2451545;
+      const e = rad * 23.4397;
+
+      const toJulian = (d) => d.valueOf() / dayMs - 0.5 + J1970;
+      const fromJulian = (j) => new Date((j + 0.5 - J1970) * dayMs);
+      const toDays = (d) => toJulian(d) - J2000;
+
+      const rightAscension = (l, b) => atan(sin(l) * cos(e) - tan(b) * sin(e), cos(l));
+      const declination = (l, b) => asin(sin(b) * cos(e) + cos(b) * sin(e) * sin(l));
+      const azimuth = (H, phi, dec) => atan(sin(H), cos(H) * sin(phi) - tan(dec) * cos(phi));
+      const altitude = (H, phi, dec) => asin(sin(phi) * sin(dec) + cos(phi) * cos(dec) * cos(H));
+      const siderealTime = (d, lw) => rad * (280.16 + 360.9856235 * d) - lw;
+
+      const solarMeanAnomaly = (d) => rad * (357.5291 + 0.98560028 * d);
+      const eclipticLongitude = (M) => {
+        const C = rad * (1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M));
+        const P = rad * 102.9372;
+        return M + C + P + PI;
+      };
+      const sunCoords = (d) => {
+        const M = solarMeanAnomaly(d), L = eclipticLongitude(M);
+        return { dec: declination(L, 0), ra: rightAscension(L, 0) };
+      };
+
+      const getSunPosition = (date, lat, lng) => {
+        const lw = rad * -lng, phi = rad * lat, d = toDays(date);
+        const c = sunCoords(d), H = siderealTime(d, lw) - c.ra;
+        return { azimuth: azimuth(H, phi, c.dec), altitude: altitude(H, phi, c.dec) };
+      };
+
+      const getSunrise = (date, lat, lng) => {
+        const lw = rad * -lng, phi = rad * lat;
+        const d = toDays(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0));
+        const n = Math.round(d - 0.0009 - lw / (2 * PI));
+        const ds = 0.0009 + lw / (2 * PI) + n;
+        const M = solarMeanAnomaly(ds), L = eclipticLongitude(M), dec = declination(L, 0);
+        const Jnoon = J2000 + ds + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
+        const h0 = -0.833 * rad;
+        const cosH = (sin(h0) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec));
+        if (cosH < -1 || cosH > 1) return null;
+        const w = acos(cosH);
+        const a = 0.0009 + (w + lw) / (2 * PI) + n;
+        const Jset = J2000 + a + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
+        const Jrise = Jnoon - (Jset - Jnoon);
+        return fromJulian(Jrise);
+      };
+
+      const moonCoords = (d) => {
+        const L = rad * (218.316 + 13.176396 * d);
+        const M = rad * (134.963 + 13.064993 * d);
+        const F = rad * (93.272 + 13.229350 * d);
+        const l = L + rad * 6.289 * sin(M);
+        const b = rad * 5.128 * sin(F);
+        return { ra: rightAscension(l, b), dec: declination(l, b) };
+      };
+
+      const getMoonPosition = (date, lat, lng) => {
+        const lw = rad * -lng, phi = rad * lat, d = toDays(date);
+        const c = moonCoords(d), H = siderealTime(d, lw) - c.ra;
+        let h = altitude(H, phi, c.dec);
+        h += rad * 0.017 / tan(h + rad * 10.26 / (h + rad * 5.10));
+        return { azimuth: azimuth(H, phi, c.dec), altitude: h };
+      };
+
+      const getMoonrise = (date, lat, lng) => {
+        const t = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+        const hc = 0.133 * rad;
+        let h0 = getMoonPosition(t, lat, lng).altitude - hc;
+        const hoursLater = (d, h) => new Date(d.valueOf() + h * 3600000);
+
+        for (let i = 1; i <= 24; i += 2) {
+          const h1 = getMoonPosition(hoursLater(t, i), lat, lng).altitude - hc;
+          const h2 = getMoonPosition(hoursLater(t, i + 1), lat, lng).altitude - hc;
+          const a = (h0 + h2) / 2 - h1;
+          const b = (h2 - h0) / 2;
+          const xe = -b / (2 * a);
+          const ye = (a * xe + b) * xe + h1;
+          const disc = b * b - 4 * a * h1;
+          let roots = 0, x1 = 0, x2 = 0;
+
+          if (disc >= 0) {
+            const dx = Math.sqrt(disc) / (Math.abs(a) * 2);
+            x1 = xe - dx; x2 = xe + dx;
+            if (Math.abs(x1) <= 1) roots++;
+            if (Math.abs(x2) <= 1) roots++;
+            if (x1 < -1) x1 = x2;
+          }
+          if (roots === 1 && h0 < 0) return hoursLater(t, i + x1);
+          if (roots === 2) return hoursLater(t, i + (ye < 0 ? x2 : x1));
+          h0 = h2;
+        }
+        return null;
+      };
+
+      const toCompassDeg = (azRad) => ((azRad * 180 / PI) + 180 + 360) % 360;
+      return { getSunrise, getSunPosition, getMoonrise, getMoonPosition, toCompassDeg };
+    })();
+
+    /* =========================================================================
+       2. ALMACENAMIENTO LOCAL (localStorage + IndexedDB)
+       ========================================================================= */
+    const STORAGE_KEY = 'azimut_settings_v1';
+    const DB_NAME = 'azimut_db_v1';
+    const STORE_SPOTS = 'spots';
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const idb = e.target.result;
+            if (!idb.objectStoreNames.contains(STORE_SPOTS)) {
+              idb.createObjectStore(STORE_SPOTS, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function dbGetAllSpots() {
+      return new Promise((resolve) => {
+        if (!db) {
+          try {
+            return resolve(JSON.parse(localStorage.getItem('azimut_spots_fallback') || '[]'));
+          } catch { return resolve([]); }
+        }
+        try {
+          const tx = db.transaction(STORE_SPOTS, 'readonly');
+          const req = tx.objectStore(STORE_SPOTS).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch { resolve([]); }
+      });
+    }
+
+    function dbPutSpot(spot) {
+      if (!db) {
+        const list = state.spots.filter((s) => s.id !== spot.id);
+        list.unshift(spot);
+        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(list)); } catch {}
+        return;
+      }
+      try {
+        const tx = db.transaction(STORE_SPOTS, 'readwrite');
+        tx.objectStore(STORE_SPOTS).put(spot);
+      } catch {}
+    }
+
+    function dbDeleteSpot(id) {
+      if (!db) {
+        const list = state.spots.filter((s) => s.id !== id);
+        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(list)); } catch {}
+        return;
+      }
+      try {
+        const tx = db.transaction(STORE_SPOTS, 'readwrite');
+        tx.objectStore(STORE_SPOTS).delete(id);
+      } catch {}
+    }
+
+    function dbReplaceAllSpots(spots) {
+      if (!db) {
+        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(spots)); } catch {}
+        return;
+      }
+      try {
+        const tx = db.transaction(STORE_SPOTS, 'readwrite');
+        const store = tx.objectStore(STORE_SPOTS);
+        store.clear();
+        for (const s of spots) store.put(s);
+      } catch {}
+    }
+
+    /* =========================================================================
+       3. ESTADO DE LA APLICACIÓN
+       ========================================================================= */
+    const state = {
+      lat: 40.3272,
+      lng: -3.7635,
+      centerLat: 40.3272,
+      centerLng: -3.7635,
+      zoom: 16,
+      layer: 'hybrid',
+      dateStr: '',
+      showSun: true,
+      showMoon: true,
+      locked: false,
+      showHud: true,
+      spots: [],
+      sunInfo: null,
+      moonInfo: null
+    };
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getStateDate() {
+      const [y, m, d] = (state.dateStr || todayStr()).split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lat: state.lat,
+          lng: state.lng,
+          centerLat: state.centerLat,
+          centerLng: state.centerLng,
+          zoom: state.zoom,
+          layer: state.layer,
+          dateStr: state.dateStr,
+          showSun: state.showSun,
+          showMoon: state.showMoon,
+          locked: state.locked,
+          showHud: state.showHud
+        }));
+      } catch {}
+    }
+
+    function loadSettings() {
+      state.dateStr = todayStr();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (typeof s.lat === 'number' && typeof s.lng === 'number') {
+          state.lat = s.lat;
+          state.lng = s.lng;
+        }
+        if (typeof s.centerLat === 'number' && typeof s.centerLng === 'number') {
+          state.centerLat = s.centerLat;
+          state.centerLng = s.centerLng;
+        } else {
+          state.centerLat = state.lat;
+          state.centerLng = state.lng;
+        }
+        if (typeof s.zoom === 'number') state.zoom = Math.min(20, Math.max(3, s.zoom));
+        if (['hybrid', 'satellite', 'roadmap', 'terrain'].includes(s.layer)) state.layer = s.layer;
+        if (typeof s.dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dateStr)) state.dateStr = s.dateStr;
+        if (typeof s.showSun === 'boolean') state.showSun = s.showSun;
+        if (typeof s.showMoon === 'boolean') state.showMoon = s.showMoon;
+        if (typeof s.locked === 'boolean') state.locked = s.locked;
+        if (typeof s.showHud === 'boolean') state.showHud = s.showHud;
+      } catch {}
+    }
+
+    /* =========================================================================
+       4. MOTOR DE MAPA SLIPPY (GOOGLE TILES + CANVAS + OFFLINE RADAR)
+       ========================================================================= */
+    const canvas = document.getElementById('map-canvas');
+    const ctx = canvas.getContext('2d');
+    const TILE_SIZE = 256;
+    const LAYER_CODES = { hybrid: 'y', satellite: 's', roadmap: 'm', terrain: 'p' };
+    const tileCache = new Map();
+    const MAX_TILE_CACHE = 260;
+    let renderScheduled = false;
+
+    function latLngToWorld(lat, lng, zoom) {
+      const clampedLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+      const sinLat = Math.sin(clampedLat * Math.PI / 180);
+      const scale = TILE_SIZE * Math.pow(2, zoom);
+      const x = ((lng + 180) / 360) * scale;
+      const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+      return { x, y };
+    }
+
+    function worldToLatLng(x, y, zoom) {
+      const scale = TILE_SIZE * Math.pow(2, zoom);
+      const lng = (x / scale) * 360 - 180;
+      const n = Math.PI - (2 * Math.PI * y) / scale;
+      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return { lat: Math.max(-85.05112878, Math.min(85.05112878, lat)), lng: ((lng + 540) % 360) - 180 };
+    }
+
+    function screenToLatLng(sx, sy) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const centerW = latLngToWorld(state.centerLat, state.centerLng, state.zoom);
+      return worldToLatLng(centerW.x + (sx - w / 2), centerW.y + (sy - h / 2), state.zoom);
+    }
+
+    function latLngToScreen(lat, lng) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const centerW = latLngToWorld(state.centerLat, state.centerLng, state.zoom);
+      const ptW = latLngToWorld(lat, lng, state.zoom);
+      return { x: w / 2 + (ptW.x - centerW.x), y: h / 2 + (ptW.y - centerW.y) };
+    }
+
+    function destinationPoint(lat, lng, bearingDeg, distanceKm) {
+      const R = 6371;
+      const d = distanceKm / R;
+      const brng = bearingDeg * Math.PI / 180;
+      const lat1 = lat * Math.PI / 180;
+      const lon1 = lng * Math.PI / 180;
+      const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(brng));
+      const lon2 = lon1 + Math.atan2(
+        Math.sin(brng) * Math.sin(d) * Math.cos(lat1),
+        Math.cos(d) - Math.sin(lat1) * Math.sin(lat2)
+      );
+      return { lat: lat2 * 180 / Math.PI, lng: lon2 * 180 / Math.PI };
+    }
+
+    function getTile(layer, z, x, y) {
+      const n = Math.pow(2, z);
+      const wrappedX = ((x % n) + n) % n;
+      if (y < 0 || y >= n) return null;
+      const key = `${layer}/${z}/${wrappedX}/${y}`;
+      let entry = tileCache.get(key);
+      if (entry) {
+        tileCache.delete(key);
+        tileCache.set(key, entry);
+        return entry;
+      }
+
+      entry = { img: new Image(), loaded: false, error: false };
+      if (tileCache.size >= MAX_TILE_CACHE) {
+        const oldestKey = tileCache.keys().next().value;
+        tileCache.delete(oldestKey);
+      }
+      tileCache.set(key, entry);
+
+      const lyrs = LAYER_CODES[layer] || 'y';
+      const sub = (wrappedX + y) % 4;
+      entry.img.onload = () => {
+        entry.loaded = true;
+        scheduleRender();
+      };
+      entry.img.onerror = () => {
+        entry.error = true;
+        scheduleRender();
+      };
+      entry.img.src = `https://mt${sub}.google.com/vt/lyrs=${lyrs}&x=${wrappedX}&y=${y}&z=${z}`;
+      return entry;
+    }
+
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderMap();
+      });
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scheduleRender();
+    }
+
+    function drawOfflineGrid(w, h) {
+      ctx.fillStyle = '#0e131d';
+      ctx.fillRect(0, 0, w, h);
+      const step = 48;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = (w / 2) % step; x < w; x += step) {
+        ctx.moveTo(x, 0); ctx.lineTo(x, h);
+      }
+      for (let y = (h / 2) % step; y < h; y += step) {
+        ctx.moveTo(0, y); ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawAzimuthRay(deg, color, dashed) {
+      const distances = [0, 0.02, 0.08, 0.25, 0.8, 2.5, 8, 25, 80, 220];
+      const pts = distances.map((km) => {
+        const p = km === 0 ? { lat: state.lat, lng: state.lng } : destinationPoint(state.lat, state.lng, deg, km);
+        return latLngToScreen(p.lat, p.lng);
+      });
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Sombra oscura para contraste en satélite y mapa claro
+      ctx.beginPath();
+      pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.lineWidth = 6;
+      if (dashed) ctx.setLineDash([12, 9]);
+      ctx.stroke();
+
+      // Línea principal brillante
+      ctx.beginPath();
+      pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      if (dashed) ctx.setLineDash([12, 9]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Etiqueta discreta de grados sobre el borde si el origen está en pantalla
+      const origin = pts[0];
+      const angleRad = (deg - 90) * Math.PI / 180;
+      const badgeDist = 66;
+      const bx = origin.x + Math.cos(angleRad) * badgeDist;
+      const by = origin.y + Math.sin(angleRad) * badgeDist;
+      if (bx > 30 && bx < canvas.clientWidth - 30 && by > 30 && by < canvas.clientHeight - 30) {
+        ctx.font = '700 11px system-ui, sans-serif';
+        const label = `${deg.toFixed(1)}°`;
+        const tw = ctx.measureText(label).width + 10;
+        ctx.fillStyle = 'rgba(11, 14, 20, 0.82)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, by - 10, tw, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx, by + 0.5);
+      }
+      ctx.restore();
+    }
+
+    function renderMap() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      drawOfflineGrid(w, h);
+
+      const intZoom = Math.max(3, Math.min(20, Math.round(state.zoom)));
+      const scaleFactor = Math.pow(2, state.zoom - intZoom);
+      const tileDrawSize = TILE_SIZE * scaleFactor;
+      const centerW = latLngToWorld(state.centerLat, state.centerLng, intZoom);
+
+      const minTileX = Math.floor((centerW.x - (w / 2) / scaleFactor) / TILE_SIZE);
+      const maxTileX = Math.floor((centerW.x + (w / 2) / scaleFactor) / TILE_SIZE);
+      const minTileY = Math.floor((centerW.y - (h / 2) / scaleFactor) / TILE_SIZE);
+      const maxTileY = Math.floor((centerW.y + (h / 2) / scaleFactor) / TILE_SIZE);
+
+      for (let tx = minTileX; tx <= maxTileX; tx++) {
+        for (let ty = minTileY; ty <= maxTileY; ty++) {
+          const dx = w / 2 + (tx * TILE_SIZE - centerW.x) * scaleFactor;
+          const dy = h / 2 + (ty * TILE_SIZE - centerW.y) * scaleFactor;
+          const tile = getTile(state.layer, intZoom, tx, ty);
+          if (tile && tile.loaded) {
+            ctx.drawImage(tile.img, Math.floor(dx), Math.floor(dy), Math.ceil(tileDrawSize) + 1, Math.ceil(tileDrawSize) + 1);
+          }
+        }
+      }
+
+      // Líneas astronómicas fijas al punto de observación
+      if (state.showSun && state.sunInfo) {
+        drawAzimuthRay(state.sunInfo.deg, '#ffb300', false);
+      }
+      if (state.showMoon && state.moonInfo) {
+        drawAzimuthRay(state.moonInfo.deg, '#38bdf8', true);
+      }
+
+      // Marcador de origen (pin)
+      const pin = latLngToScreen(state.lat, state.lng);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pin.x, pin.y, 13, 0, Math.PI * 2);
+      ctx.fillStyle = state.locked ? 'rgba(248, 113, 113, 0.25)' : 'rgba(255, 255, 255, 0.24)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pin.x, pin.y, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = state.locked ? '#ef4444' : '#0f172a';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       5. INTERACCIÓN TÁCTIL Y RATÓN EN EL MAPA (PAN, PINCH, WHEEL, TAP)
+       ========================================================================= */
+    const activePointers = new Map();
+    let dragStart = null;
+    let didMove = false;
+    let lastPinchDist = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, centerLat: state.centerLat, centerLng: state.centerLng };
+        didMove = false;
+        canvas.classList.add('dragging');
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        didMove = true;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1 && dragStart) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.hypot(dx, dy) > 7) didMove = true;
+        if (didMove) {
+          const startW = latLngToWorld(dragStart.centerLat, dragStart.centerLng, state.zoom);
+          const next = worldToLatLng(startW.x - dx, startW.y - dy, state.zoom);
+          state.centerLat = next.lat;
+          state.centerLng = next.lng;
+          scheduleRender();
+        }
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 0 && dist > 0) {
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const before = screenToLatLng(midX, midY);
+          const deltaZ = Math.log2(dist / lastPinchDist);
+          state.zoom = Math.max(3, Math.min(20, state.zoom + deltaZ));
+          const afterW = latLngToWorld(before.lat, before.lng, state.zoom);
+          const newCenter = worldToLatLng(
+            afterW.x - (midX - canvas.clientWidth / 2),
+            afterW.y - (midY - canvas.clientHeight / 2),
+            state.zoom
+          );
+          state.centerLat = newCenter.lat;
+          state.centerLng = newCenter.lng;
+          scheduleRender();
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    function endPointer(e) {
+      const wasSingle = activePointers.size === 1;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (activePointers.size === 0) {
+        canvas.classList.remove('dragging');
+        if (wasSingle && !didMove) {
+          document.getElementById('layers-menu').classList.remove('open');
+          document.getElementById('date-popover').classList.remove('open');
+          if (!state.locked) {
+            const pos = screenToLatLng(e.clientX, e.clientY);
+            setOrigin(pos.lat, pos.lng, false);
+          }
+        } else if (didMove) {
+          saveSettings();
+        }
+        dragStart = null;
+      }
+    }
+
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const before = screenToLatLng(e.clientX, e.clientY);
+      const step = e.deltaY < 0 ? 0.55 : -0.55;
+      state.zoom = Math.max(3, Math.min(20, state.zoom + step));
+      const afterW = latLngToWorld(before.lat, before.lng, state.zoom);
+      const newCenter = worldToLatLng(
+        afterW.x - (e.clientX - canvas.clientWidth / 2),
+        afterW.y - (e.clientY - canvas.clientHeight / 2),
+        state.zoom
+      );
+      state.centerLat = newCenter.lat;
+      state.centerLng = newCenter.lng;
+      saveSettings();
+      scheduleRender();
+    }, { passive: false });
+
+    /* =========================================================================
+       6. CÁLCULO ASTRONÓMICO Y ACTUALIZACIÓN DE UI
+       ========================================================================= */
+    const formatTime = (d) => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+
+    function recomputeAstro() {
+      const d = getStateDate();
+      const sunrise = Astro.getSunrise(d, state.lat, state.lng);
+      if (sunrise) {
+        const pos = Astro.getSunPosition(sunrise, state.lat, state.lng);
+        const deg = Astro.toCompassDeg(pos.azimuth);
+        state.sunInfo = { time: sunrise, deg };
+        document.getElementById('hud-sun-val').textContent = `${formatTime(sunrise)} · ${deg.toFixed(1)}°`;
+      } else {
+        state.sunInfo = null;
+        document.getElementById('hud-sun-val').textContent = '--:-- · ---°';
+      }
+
+      const moonrise = Astro.getMoonrise(d, state.lat, state.lng);
+      if (moonrise) {
+        const pos = Astro.getMoonPosition(moonrise, state.lat, state.lng);
+        const deg = Astro.toCompassDeg(pos.azimuth);
+        state.moonInfo = { time: moonrise, deg };
+        document.getElementById('hud-moon-val').textContent = `${formatTime(moonrise)} · ${deg.toFixed(1)}°`;
+      } else {
+        state.moonInfo = null;
+        document.getElementById('hud-moon-val').textContent = '--:-- · ---°';
+      }
+      scheduleRender();
+    }
+
+    function setOrigin(lat, lng, pan = false) {
+      state.lat = lat;
+      state.lng = lng;
+      if (pan) {
+        state.centerLat = lat;
+        state.centerLng = lng;
+        state.zoom = Math.max(state.zoom, 16);
+      }
+      saveSettings();
+      recomputeAstro();
+    }
+
+    function syncUIControls() {
+      document.getElementById('date-input').value = state.dateStr;
+      document.getElementById('btn-sun').classList.toggle('active-sun', state.showSun);
+      document.getElementById('btn-moon').classList.toggle('active-moon', state.showMoon);
+      document.getElementById('btn-hud').classList.toggle('active-generic', state.showHud);
+      document.getElementById('hud').classList.toggle('hidden', !state.showHud);
+      document.getElementById('btn-lock').classList.toggle('active-lock', state.locked);
+      document.getElementById('icon-lock').innerHTML = state.locked
+        ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+        : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
+
+      document.querySelectorAll('#layers-menu [data-layer]').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.layer === state.layer);
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('visible'), 2400);
+    }
+
+    /* =========================================================================
+       7. PUNTOS GUARDADOS Y EXPORTAR / IMPORTAR (.json)
+       ========================================================================= */
+    function renderSpotsList() {
+      const container = document.getElementById('spot-list');
+      if (!state.spots.length) {
+        container.innerHTML = '<div style="font-size:13px;color:#94a3b8;padding:6px 2px;">Sin puntos guardados todavía.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      state.spots.forEach((spot) => {
+        const row = document.createElement('div');
+        row.className = 'spot-item';
+
+        const info = document.createElement('div');
+        info.className = 'spot-info';
+        info.innerHTML = `<div class="spot-name"></div><div class="spot-coords">${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}</div>`;
+        info.querySelector('.spot-name').textContent = spot.name;
+        info.addEventListener('click', () => {
+          setOrigin(spot.lat, spot.lng, true);
+          document.getElementById('modal-spots').classList.remove('open');
+          showToast(`Punto cargado: ${spot.name}`);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-action danger';
+        delBtn.style.padding = '6px 9px';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          state.spots = state.spots.filter((s) => s.id !== spot.id);
+          dbDeleteSpot(spot.id);
+          renderSpotsList();
+        });
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function exportBackup() {
+      const payload = {
+        app: 'azimut-sol-luna',
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        settings: {
+          lat: state.lat,
+          lng: state.lng,
+          zoom: state.zoom,
+          layer: state.layer,
+          showSun: state.showSun,
+          showMoon: state.showMoon
+        },
+        spots: state.spots
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `azimut-copia-${todayStr()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Copia exportada (.json)');
+    }
+
+    function handleImportFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || data.app !== 'azimut-sol-luna' || !Array.isArray(data.spots)) {
+            showToast('Formato de copia no válido');
+            return;
+          }
+          const validSpots = data.spots.filter((s) =>
+            s && typeof s.id === 'string' && typeof s.name === 'string' &&
+            typeof s.lat === 'number' && typeof s.lng === 'number'
+          );
+          if (!confirm(`Se importarán ${validSpots.length} puntos y se sobrescribirán los actuales. ¿Continuar?`)) {
+            return;
+          }
+          state.spots = validSpots;
+          dbReplaceAllSpots(validSpots);
+          if (data.settings && typeof data.settings.lat === 'number' && typeof data.settings.lng === 'number') {
+            state.lat = data.settings.lat;
+            state.lng = data.settings.lng;
+            state.centerLat = state.lat;
+            state.centerLng = state.lng;
+            if (typeof data.settings.zoom === 'number') state.zoom = Math.min(20, Math.max(3, data.settings.zoom));
+            if (['hybrid', 'satellite', 'roadmap', 'terrain'].includes(data.settings.layer)) state.layer = data.settings.layer;
+            saveSettings();
+          }
+          syncUIControls();
+          recomputeAstro();
+          renderSpotsList();
+          showToast('Copia importada correctamente');
+        } catch {
+          showToast('Error al leer el archivo JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       8. INSTALACIÓN PWA, SERVICE WORKER Y MODAL DE AYUDA
+       ========================================================================= */
+    let deferredPrompt = null;
+    let swRegistration = null;
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallButtons() {
+      const show = !!deferredPrompt && !isStandalone();
+      document.getElementById('btn-install').classList.toggle('hidden', !show);
+      document.getElementById('btn-install-modal').classList.toggle('hidden', !show);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      updateInstallButtons();
+      showToast('Aplicación instalada');
+    });
+
+    function triggerInstall() {
+      if (!deferredPrompt) return;
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      updateInstallButtons();
+      promptEvent.prompt().catch(() => {});
+    }
+
+    async function refreshSwStatus() {
+      document.getElementById('ver-app').textContent = APP_VERSION;
+      document.getElementById('ver-date').textContent = APP_DATE;
+      const swEl = document.getElementById('ver-sw');
+      const warnEl = document.getElementById('sw-mismatch-warn');
+      warnEl.style.display = 'none';
+
+      try {
+        if (!('caches' in window)) {
+          swEl.textContent = 'no disponible';
+          return;
+        }
+        const keys = await caches.keys();
+        const active = keys.find((k) => k.startsWith('azimut-sol-luna-')) || keys[0];
+        swEl.textContent = active || 'sin caché todavía';
+        if (active && active !== EXPECTED_CACHE) {
+          warnEl.textContent = `Aviso: la caché activa (${active}) no coincide con la versión ${APP_VERSION}. Recarga con conexión.`;
+          warnEl.style.display = 'block';
+        }
+      } catch {
+        swEl.textContent = 'error al consultar';
+      }
+    }
+
+    function updateNetworkBadge() {
+      const dot = document.getElementById('net-dot');
+      if (dot) dot.classList.toggle('offline', !navigator.onLine);
+    }
+
+    /* =========================================================================
+       9. TOOLTIPS POR PULSACIÓN PROLONGADA
+       ========================================================================= */
+    function initTooltips() {
+      const tooltipEl = document.getElementById('longpress-tooltip');
+      let pressTimer = null;
+      let tooltipShown = false;
+
+      function showTooltip(target) {
+        const text = target.dataset.tip;
+        if (!text) return;
+        const rect = target.getBoundingClientRect();
+        tooltipEl.textContent = text;
+        const centerX = Math.min(Math.max(rect.left + rect.width / 2, 110), window.innerWidth - 110);
+        const topY = rect.top > 60 ? rect.top : rect.bottom + 42;
+        tooltipEl.style.left = `${centerX}px`;
+        tooltipEl.style.top = `${topY}px`;
+        tooltipEl.classList.add('visible');
+        tooltipShown = true;
+      }
+
+      function hideTooltip() {
+        clearTimeout(pressTimer);
+        tooltipEl.classList.remove('visible');
+      }
+
+      document.querySelectorAll('[data-tip]').forEach((btn) => {
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        btn.addEventListener('pointerdown', () => {
+          tooltipShown = false;
+          clearTimeout(pressTimer);
+          pressTimer = setTimeout(() => showTooltip(btn), 450);
+        });
+        btn.addEventListener('pointerup', hideTooltip);
+        btn.addEventListener('pointerleave', hideTooltip);
+        btn.addEventListener('pointercancel', hideTooltip);
+        btn.addEventListener('click', (e) => {
+          if (tooltipShown) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            tooltipShown = false;
+          }
+        }, true);
+      });
+    }
+
+    /* =========================================================================
+       10. EVENTOS DE BOTONES (UI 100% SÍNCRONA)
+       ========================================================================= */
+    function bindEvents() {
+      const layersMenu = document.getElementById('layers-menu');
+      const datePopover = document.getElementById('date-popover');
+      const dateInput = document.getElementById('date-input');
+
+      document.getElementById('btn-layers').addEventListener('click', () => {
+        layersMenu.classList.toggle('open');
+      });
+
+      layersMenu.querySelectorAll('[data-layer]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.layer = btn.dataset.layer;
+          layersMenu.classList.remove('open');
+          syncUIControls();
+          saveSettings();
+          scheduleRender();
+        });
+      });
+
+      document.getElementById('btn-gps').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('GPS no disponible');
+          return;
+        }
+        showToast('Obteniendo ubicación...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setOrigin(pos.coords.latitude, pos.coords.longitude, true);
+            showToast('Ubicación actualizada');
+          },
+          () => showToast('No se pudo obtener el GPS'),
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      document.getElementById('btn-hud').addEventListener('click', () => {
+        state.showHud = !state.showHud;
+        syncUIControls();
+        saveSettings();
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(20, state.zoom + 1);
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(3, state.zoom - 1);
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-sun').addEventListener('click', () => {
+        state.showSun = !state.showSun;
+        syncUIControls();
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-moon').addEventListener('click', () => {
+        state.showMoon = !state.showMoon;
+        syncUIControls();
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-lock').addEventListener('click', () => {
+        state.locked = !state.locked;
+        syncUIControls();
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-center').addEventListener('click', () => {
+        state.centerLat = state.lat;
+        state.centerLng = state.lng;
+        saveSettings();
+        scheduleRender();
+      });
+
+      document.getElementById('btn-date').addEventListener('click', () => {
+        datePopover.classList.toggle('open');
+      });
+
+      dateInput.addEventListener('change', () => {
+        if (!dateInput.value) return;
+        state.dateStr = dateInput.value;
+        saveSettings();
+        recomputeAstro();
+      });
+
+      function shiftDay(delta) {
+        const d = getStateDate();
+        d.setDate(d.getDate() + delta);
+        state.dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        dateInput.value = state.dateStr;
+        saveSettings();
+        recomputeAstro();
+      }
+
+      document.getElementById('btn-prev-day').addEventListener('click', () => shiftDay(-1));
+      document.getElementById('btn-next-day').addEventListener('click', () => shiftDay(1));
+      document.getElementById('btn-today').addEventListener('click', () => {
+        state.dateStr = todayStr();
+        dateInput.value = state.dateStr;
+        saveSettings();
+        recomputeAstro();
+      });
+
+      // Modales
+      const modalHelp = document.getElementById('modal-help');
+      const modalSpots = document.getElementById('modal-spots');
+
+      document.getElementById('btn-help').addEventListener('click', () => {
+        modalHelp.classList.add('open');
+        refreshSwStatus();
+      });
+      document.getElementById('close-help').addEventListener('click', () => modalHelp.classList.remove('open'));
+      modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) modalHelp.classList.remove('open'); });
+
+      document.getElementById('btn-spots').addEventListener('click', () => {
+        renderSpotsList();
+        modalSpots.classList.add('open');
+      });
+      document.getElementById('close-spots').addEventListener('click', () => modalSpots.classList.remove('open'));
+      modalSpots.addEventListener('click', (e) => { if (e.target === modalSpots) modalSpots.classList.remove('open'); });
+
+      document.getElementById('btn-save-spot').addEventListener('click', () => {
+        const input = document.getElementById('spot-name-input');
+        const name = (input.value || '').trim() || `Punto ${state.lat.toFixed(3)}, ${state.lng.toFixed(3)}`;
+        const spot = { id: 'sp_' + Date.now(), name, lat: state.lat, lng: state.lng };
+        state.spots.unshift(spot);
+        dbPutSpot(spot);
+        input.value = '';
+        renderSpotsList();
+        showToast('Punto guardado en local');
+      });
+
+      document.getElementById('btn-export').addEventListener('click', exportBackup);
+      document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
+      document.getElementById('import-file').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImportFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('btn-install').addEventListener('click', triggerInstall);
+      document.getElementById('btn-install-modal').addEventListener('click', triggerInstall);
+
+      document.getElementById('btn-check-update').addEventListener('click', () => {
+        if (swRegistration) {
+          swRegistration.update()
+            .then(() => {
+              refreshSwStatus();
+              showToast('Comprobación de actualización completada');
+            })
+            .catch(() => showToast('Sin conexión para comprobar actualizaciones'));
+        } else {
+          showToast('Service Worker no registrado aún');
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('online', () => { updateNetworkBadge(); scheduleRender(); });
+      window.addEventListener('offline', updateNetworkBadge);
+    }
+
+    /* =========================================================================
+       11. ARRANQUE OFFLINE-FIRST (bootApp)
+       ========================================================================= */
+    function bootApp() {
+      // (1) Leer ajustes locales de inmediato
+      loadSettings();
+      // (2) Preparar UI y eventos síncronos
+      syncUIControls();
+      bindEvents();
+      initTooltips();
+      resizeCanvas();
+      // (3) Pintar datos locales y mapa sin esperar a nada remoto
+      recomputeAstro();
+      // (4) Estado de red e instalación
+      updateNetworkBadge();
+      updateInstallButtons();
+      // (5) Abrir IndexedDB y persistencia en segundo plano sin bloquear
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+      openDB().then(() => dbGetAllSpots()).then((spots) => {
+        state.spots = spots || [];
+      }).catch(() => {});
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => { swRegistration = reg; })
+          .catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
