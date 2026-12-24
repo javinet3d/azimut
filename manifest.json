@@ -1,7 +1,7 @@
 {
   "name": "Azimut Sol y Luna",
   "short_name": "Azimut",
-  "description": "Identifica la salida y puesta del Sol y la Luna en mapa 2D, vista 3D con edificios y Realidad Aumentada.",
+  "description": "Identifica la salida y puesta del Sol y la Luna en mapa 2D rotable, vista 3D con edificios y Realidad Aumentada.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

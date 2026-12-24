@@ -12,8 +12,9 @@
 
   <style>
     :root {
+      --fs: 1;
       --bg-app: #0b0e14;
-      --bg-glass: rgba(16, 20, 29, 0.84);
+      --bg-glass: rgba(16, 20, 29, 0.85);
       --bg-glass-hover: rgba(30, 38, 54, 0.94);
       --border-glass: rgba(255, 255, 255, 0.14);
       --text-main: #f3f6fc;
@@ -27,228 +28,150 @@
       --ok: #34d399;
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
     }
-
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       background: var(--bg-app); color: var(--text-main);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-
-    #ar-video {
-      position: fixed; inset: 0; width: 100vw; height: 100vh;
-      object-fit: cover; z-index: 0; display: none; background: #000;
-    }
+    #ar-video { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; display: none; background: #000; }
     #ar-video.active { display: block; }
-
-    #map-canvas {
-      position: fixed; inset: 0; width: 100vw; height: 100vh;
-      display: block; touch-action: none; cursor: grab; z-index: 1;
-    }
+    #map-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; z-index: 1; }
     #map-canvas.dragging { cursor: grabbing; }
 
     .btn-icon {
-      width: 44px; height: 44px; border-radius: 13px;
-      border: 1px solid var(--border-glass); background: var(--bg-glass);
-      color: var(--text-main); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      box-shadow: var(--shadow); display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      width: 44px; height: 44px; border-radius: 13px; border: 1px solid var(--border-glass);
+      background: var(--bg-glass); color: var(--text-main); backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
       padding: 0; position: relative; touch-action: manipulation; flex-shrink: 0;
     }
     .btn-icon:hover { background: var(--bg-glass-hover); }
     .btn-icon:active { transform: scale(0.92); }
-    .btn-icon svg {
-      width: 21px; height: 21px; stroke: currentColor; fill: none;
-      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
-    }
+    .btn-icon svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
     .btn-icon.active-sun { color: var(--sun-color); border-color: rgba(255,179,0,0.58); background: rgba(255,179,0,0.18); }
     .btn-icon.active-moon { color: var(--moon-color); border-color: rgba(56,189,248,0.58); background: rgba(56,189,248,0.18); }
     .btn-icon.active-lock { color: var(--danger); border-color: rgba(248,113,113,0.58); background: rgba(239,68,68,0.18); }
     .btn-icon.active-generic { color: var(--accent); border-color: rgba(129,140,248,0.58); background: rgba(99,102,241,0.22); }
     .btn-icon.hidden { display: none !important; }
 
-    .top-bar {
-      position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
-      z-index: 1000; display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 8px; pointer-events: none;
-    }
-    .top-left, .top-right {
-      display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
-      max-width: calc(55vw - 14px);
-    }
+    .top-bar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 1000; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .top-left, .top-right { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+    .top-left { max-width: calc(74vw - 14px); }
     .top-left-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .top-right { align-items: flex-end; }
+    .right-drawer { display: none; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .right-drawer.open { display: flex; }
 
     .hud-pill {
-      display: flex; flex-direction: column; gap: 4px; padding: 8px 11px;
-      border-radius: 13px; background: var(--bg-glass); border: 1px solid var(--border-glass);
+      display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; border-radius: 13px;
+      background: var(--bg-glass); border: 1px solid var(--border-glass);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow);
-      font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600;
+      font-variant-numeric: tabular-nums; font-size: calc(12.5px * var(--fs)); font-weight: 600;
       transition: opacity 0.18s ease, transform 0.18s ease;
     }
     .hud-pill.hidden { opacity: 0; pointer-events: none; transform: translateY(-6px); }
     .hud-row { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
     .hud-row svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; flex-shrink: 0; }
-    .hud-sun { color: var(--sun-color); }
-    .hud-sunset { color: var(--sunset-color); }
-    .hud-moon { color: var(--moon-color); }
-    .hud-moonset { color: var(--moonset-color); }
-    .hud-meta { color: var(--text-muted); font-size: 11px; font-weight: 500; }
+    .hud-sun { color: var(--sun-color); } .hud-sunset { color: var(--sunset-color); }
+    .hud-moon { color: var(--moon-color); } .hud-moonset { color: var(--moonset-color); }
+    .hud-meta { color: var(--text-muted); font-size: calc(11px * var(--fs)); font-weight: 500; }
 
-    .net-dot {
-      width: 8px; height: 8px; border-radius: 50%; position: absolute; top: 6px; right: 6px;
-      background: var(--ok); box-shadow: 0 0 6px var(--ok);
-    }
+    .net-dot { width: 8px; height: 8px; border-radius: 50%; position: absolute; top: 6px; right: 6px; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
     .net-dot.offline { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
-
-    .cal-dot {
-      width: 9px; height: 9px; border-radius: 50%; position: absolute; top: 5px; right: 5px;
-      background: var(--danger); box-shadow: 0 0 6px var(--danger);
-    }
+    .cal-dot { width: 9px; height: 9px; border-radius: 50%; position: absolute; top: 5px; right: 5px; background: var(--danger); box-shadow: 0 0 6px var(--danger); }
     .cal-dot.med { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
     .cal-dot.high { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 
     .dropdown-panel {
-      position: absolute; top: 0; right: 52px; display: none; gap: 6px; padding: 6px;
-      border-radius: 15px; background: var(--bg-glass); border: 1px solid var(--border-glass);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
-      z-index: 1010;
+      position: absolute; top: 0; right: 52px; display: none; gap: 6px; padding: 6px; border-radius: 15px;
+      background: var(--bg-glass); border: 1px solid var(--border-glass); backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); z-index: 1010;
     }
     .dropdown-panel.open { display: flex; }
-    .dropdown-panel .btn-icon {
-      width: 38px; height: 38px; border-radius: 10px; box-shadow: none;
-      background: transparent; border-color: transparent;
-    }
-    .dropdown-panel .btn-icon.selected {
-      background: rgba(99, 102, 241, 0.30); border-color: rgba(129, 140, 248, 0.65); color: #c7d2fe;
-    }
+    .dropdown-panel .btn-icon { width: 38px; height: 38px; border-radius: 10px; box-shadow: none; background: transparent; border-color: transparent; }
+    .dropdown-panel .btn-icon.selected { background: rgba(99, 102, 241, 0.30); border-color: rgba(129, 140, 248, 0.65); color: #c7d2fe; }
 
-    /* Menú desplegable de opciones extra (discreto) */
     .options-popover {
-      position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px);
-      left: 50%; transform: translateX(-50%); z-index: 1020;
-      display: none; flex-direction: column; gap: 10px; padding: 12px 14px;
-      border-radius: 16px; background: rgba(14, 18, 28, 0.94); border: 1px solid var(--border-glass);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
-      width: min(330px, calc(100vw - 24px)); max-height: 62vh; overflow-y: auto;
+      position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); left: 50%;
+      transform: translateX(-50%); z-index: 1020; display: none; flex-direction: column; gap: 10px;
+      padding: 12px 14px; border-radius: 16px; background: rgba(14, 18, 28, 0.95);
+      border: 1px solid var(--border-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow); width: min(350px, calc(100vw - 24px)); max-height: 64vh; overflow-y: auto;
     }
     .options-popover.open { display: flex; }
-    .opt-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 13px; color: var(--text-main);
-    }
+    .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: calc(13px * var(--fs)); color: var(--text-main); }
     .opt-label { font-weight: 600; color: #e2e8f0; }
-    .opt-chips { display: flex; gap: 5px; flex-wrap: wrap; }
-    .chip {
-      padding: 5px 9px; border-radius: 9px; font-size: 12px; font-weight: 600;
-      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
-      color: #cbd5e1; cursor: pointer;
-    }
+    .opt-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .chip { padding: 5px 9px; border-radius: 9px; font-size: calc(12px * var(--fs)); font-weight: 600; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; cursor: pointer; }
     .chip.selected { background: rgba(99,102,241,0.32); border-color: rgba(129,140,248,0.7); color: #fff; }
     .opt-slider { width: 100%; accent-color: var(--accent); }
 
     .dock-bottom {
-      position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
-      transform: translateX(-50%); z-index: 1000; display: flex; gap: 8px; padding: 7px;
-      border-radius: 19px; background: rgba(12, 16, 23, 0.72);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.1); max-width: calc(100vw - 20px); overflow-x: auto;
+      position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 1000; display: flex; gap: 8px; padding: 7px; border-radius: 19px; background: rgba(12, 16, 23, 0.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: calc(100vw - 20px); overflow-x: auto;
     }
-
     .date-popover {
-      position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px);
-      left: 50%; transform: translateX(-50%); z-index: 1015; display: none;
-      align-items: center; gap: 6px; padding: 7px; border-radius: 16px;
-      background: var(--bg-glass); border: 1px solid var(--border-glass);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
-      max-width: calc(100vw - 20px);
+      position: fixed; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); left: 50%;
+      transform: translateX(-50%); z-index: 1015; display: none; align-items: center; gap: 6px; padding: 7px;
+      border-radius: 16px; background: var(--bg-glass); border: 1px solid var(--border-glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); max-width: calc(100vw - 20px);
     }
     .date-popover.open { display: flex; }
-    .date-popover input[type="date"] {
-      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass);
-      color: var(--text-main); border-radius: 10px; padding: 8px 10px; font-size: 14px;
-      outline: none; color-scheme: dark; font-family: inherit;
-    }
+    .date-popover input[type="date"] { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass); color: var(--text-main); border-radius: 10px; padding: 8px 10px; font-size: calc(14px * var(--fs)); outline: none; color-scheme: dark; font-family: inherit; }
 
     #longpress-tooltip {
-      position: fixed; z-index: 3000; background: rgba(10, 13, 20, 0.96); color: #fff;
-      border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 10px;
-      font-size: 13px; font-weight: 500; pointer-events: none; opacity: 0;
+      position: fixed; z-index: 3000; background: rgba(10, 13, 20, 0.96); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      padding: 8px 12px; border-radius: 10px; font-size: calc(13px * var(--fs)); font-weight: 500; pointer-events: none; opacity: 0;
       transform: translate(-50%, -6px) scale(0.96); transition: opacity 0.15s ease, transform 0.15s ease;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.58); white-space: nowrap; max-width: 90vw;
-      overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.58); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
     }
     #longpress-tooltip.visible { opacity: 1; transform: translate(-50%, -12px) scale(1); }
-
     #toast {
-      position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-10px);
-      z-index: 3001; background: rgba(15, 23, 42, 0.95); color: #f8fafc;
-      border: 1px solid rgba(255,255,255,0.16); padding: 8px 14px; border-radius: 12px;
-      font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: var(--shadow); max-width: 90vw; text-align: center;
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-10px); z-index: 3001;
+      background: rgba(15, 23, 42, 0.95); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
+      padding: 8px 14px; border-radius: 12px; font-size: calc(13px * var(--fs)); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; box-shadow: var(--shadow); max-width: 90vw; text-align: center;
     }
     #toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 2000; background: rgba(5, 8, 14, 0.74);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(5, 8, 14, 0.74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px; }
     .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto;
-      background: #121722; border: 1px solid rgba(255,255,255,0.14); border-radius: 18px;
-      padding: 18px; box-shadow: 0 20px 48px rgba(0,0,0,0.65); color: var(--text-main);
-      user-select: text;
-    }
+    .modal-card { width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; background: #121722; border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; padding: 18px; box-shadow: 0 20px 48px rgba(0,0,0,0.65); color: var(--text-main); user-select: text; font-size: calc(13.5px * var(--fs)); }
     .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .modal-title { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .modal-section { margin: 12px 0; font-size: 13.5px; line-height: 1.5; color: #cbd5e1; }
+    .modal-title { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-section { margin: 12px 0; line-height: 1.5; color: #cbd5e1; }
     .modal-section ul { margin: 6px 0 0 18px; padding: 0; }
     .modal-section li { margin-bottom: 5px; }
 
-    .btn-action {
-      background: rgba(99, 102, 241, 0.24); color: #e0e7ff;
-      border: 1px solid rgba(129, 140, 248, 0.48); border-radius: 10px;
-      padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
-      font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
-    }
+    .telemetry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .tel-cell { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 6px 4px; text-align: center; white-space: nowrap; }
+    .tel-k { font-size: calc(10.5px * var(--fs)); color: var(--text-muted); display: block; }
+    .tel-v { font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--text-main); display: block; }
+
+    .btn-action { background: rgba(99, 102, 241, 0.24); color: #e0e7ff; border: 1px solid rgba(129, 140, 248, 0.48); border-radius: 10px; padding: 8px 12px; font-size: calc(13px * var(--fs)); font-weight: 600; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
     .btn-action.secondary { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.16); color: var(--text-main); }
     .btn-action.danger { background: rgba(239,68,68,0.18); border-color: rgba(248,113,113,0.45); color: #fecaca; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
     .spot-form { display: flex; gap: 8px; margin-bottom: 12px; }
-    .spot-form input, .text-input {
-      flex: 1; min-width: 0; background: rgba(255,255,255,0.07); border: 1px solid var(--border-glass);
-      border-radius: 10px; padding: 9px 11px; color: var(--text-main); font-size: 13.5px; outline: none; font-family: inherit;
-    }
+    .spot-form input { flex: 1; min-width: 0; background: rgba(255,255,255,0.07); border: 1px solid var(--border-glass); border-radius: 10px; padding: 9px 11px; color: var(--text-main); font-size: calc(13.5px * var(--fs)); outline: none; font-family: inherit; }
     .spot-list { display: flex; flex-direction: column; gap: 8px; max-height: 210px; overflow-y: auto; }
-    .spot-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-    }
+    .spot-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
     .spot-info { min-width: 0; cursor: pointer; flex: 1; }
-    .spot-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .spot-coords { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .spot-name { font-size: calc(14px * var(--fs)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .spot-coords { font-size: calc(11.5px * var(--fs)); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
-    .level-box {
-      width: 110px; height: 110px; border-radius: 50%; margin: 10px auto;
-      border: 2px solid rgba(148,163,184,0.4); position: relative; background: rgba(11,14,20,0.8);
-    }
+    .level-box { width: 110px; height: 110px; border-radius: 50%; margin: 10px auto; border: 2px solid rgba(148,163,184,0.4); position: relative; background: rgba(11,14,20,0.8); }
     .level-cross-h, .level-cross-v { position: absolute; background: rgba(148,163,184,0.28); }
     .level-cross-h { left: 8px; right: 8px; top: 50%; height: 1px; }
     .level-cross-v { top: 8px; bottom: 8px; left: 50%; width: 1px; }
-    .level-bubble {
-      width: 18px; height: 18px; border-radius: 50%; position: absolute;
-      left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: var(--ok); box-shadow: 0 0 10px var(--ok); transition: left 0.08s linear, top 0.08s linear;
-    }
+    .level-bubble { width: 18px; height: 18px; border-radius: 50%; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ok); box-shadow: 0 0 10px var(--ok); transition: left 0.08s linear, top 0.08s linear; }
 
-    .modal-footer {
-      margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);
-      font-size: 11.5px; color: var(--text-muted); line-height: 1.55;
-    }
+    .modal-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); font-size: calc(11.5px * var(--fs)); color: var(--text-muted); line-height: 1.55; }
     .sw-warn { color: #fbbf24; font-weight: 600; margin-top: 4px; }
     .made-by { margin-top: 8px; color: #cbd5e1; font-weight: 600; }
   </style>
@@ -258,7 +181,6 @@
   <video id="ar-video" autoplay playsinline muted></video>
   <canvas id="map-canvas"></canvas>
 
-  <!-- Cabecera superior adaptable -->
   <div class="top-bar">
     <div class="top-left">
       <div class="top-left-row">
@@ -266,16 +188,13 @@
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <span id="net-dot" class="net-dot"></span>
         </button>
-
         <button id="btn-install" class="btn-icon hidden" data-tip="Instalar aplicación">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
-
         <button id="btn-spots" class="btn-icon" data-tip="Puntos guardados y copia (.json)">
           <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
         </button>
-
-        <button id="btn-calibrate" class="btn-icon hidden" data-tip="Calibración de brújula y acelerómetro">
+        <button id="btn-calibrate" class="btn-icon hidden" data-tip="Calibración de brújula y nivel de horizonte">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
           <span id="cal-dot" class="cal-dot"></span>
         </button>
@@ -302,250 +221,192 @@
       </div>
     </div>
 
+    <!-- Menú lateral derecho desplegable -->
     <div class="top-right">
-      <!-- Selector discreto de Modo: 2D / 3D Edificios / AR -->
-      <div style="position: relative;">
-        <button id="btn-mode" class="btn-icon active-generic" data-tip="Cambiar vista: Mapa 2D, 3D Edificios o Realidad Aumentada">
-          <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <button id="btn-right-toggle" class="btn-icon" data-tip="Desplegar u ocultar herramientas laterales">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+
+      <div id="right-drawer" class="right-drawer">
+        <div style="position: relative;">
+          <button id="btn-mode" class="btn-icon active-generic" data-tip="Cambiar vista: Mapa 2D, 3D Edificios o Realidad Aumentada">
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </button>
+          <div id="mode-menu" class="dropdown-panel">
+            <button class="btn-icon selected" data-mode="2d" data-tip="Mapa 2D satélite / calles"><svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></button>
+            <button class="btn-icon" data-mode="3d" data-tip="Vista 3D tipo Earth con edificios"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></button>
+            <button class="btn-icon" data-mode="ar" data-tip="Realidad Aumentada (cámara + horizonte)"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+          </div>
+        </div>
+
+        <div id="layers-wrap" style="position: relative;">
+          <button id="btn-layers" class="btn-icon" data-tip="Selector de capas de Google Maps">
+            <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </button>
+          <div id="layers-menu" class="dropdown-panel">
+            <button class="btn-icon selected" data-layer="hybrid" data-tip="Google Híbrido (Satélite + Calles)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+            <button class="btn-icon" data-layer="satellite" data-tip="Google Satélite puro"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+            <button class="btn-icon" data-layer="roadmap" data-tip="Google Mapa estándar"><svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></button>
+            <button class="btn-icon" data-layer="terrain" data-tip="Google Relieve / Topográfico"><svg viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2L8 3z"/></svg></button>
+          </div>
+        </div>
+
+        <button id="btn-gps" class="btn-icon" data-tip="Centrar en mi ubicación GPS">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
         </button>
 
-        <div id="mode-menu" class="dropdown-panel">
-          <button class="btn-icon selected" data-mode="2d" data-tip="Mapa 2D satélite / calles">
-            <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-          </button>
-          <button class="btn-icon" data-mode="3d" data-tip="Vista 3D tipo Earth con edificios">
-            <svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>
-          </button>
-          <button class="btn-icon" data-mode="ar" data-tip="Realidad Aumentada (cámara + horizonte)">
-            <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Selector de capas Google Maps -->
-      <div style="position: relative;">
-        <button id="btn-layers" class="btn-icon" data-tip="Selector de capas de Google Maps">
-          <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <button id="btn-hud" class="btn-icon active-generic" data-tip="Mostrar u ocultar panel de datos">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
         </button>
 
-        <div id="layers-menu" class="dropdown-panel">
-          <button class="btn-icon selected" data-layer="hybrid" data-tip="Google Híbrido (Satélite + Calles)">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          </button>
-          <button class="btn-icon" data-layer="satellite" data-tip="Google Satélite puro">
-            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          </button>
-          <button class="btn-icon" data-layer="roadmap" data-tip="Google Mapa estándar">
-            <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-          </button>
-          <button class="btn-icon" data-layer="terrain" data-tip="Google Relieve / Topográfico">
-            <svg viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2L8 3z"/></svg>
-          </button>
-        </div>
+        <button id="btn-north" class="btn-icon hidden" data-tip="Restablecer orientación del mapa al Norte (0°)">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 16 14 12 11 8 14 12 2"/><line x1="12" y1="11" x2="12" y2="22"/></svg>
+        </button>
       </div>
-
-      <button id="btn-gps" class="btn-icon" data-tip="Centrar en mi ubicación GPS">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
-      </button>
-
-      <button id="btn-hud" class="btn-icon active-generic" data-tip="Mostrar u ocultar panel de datos">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-      </button>
-
-      <button id="btn-zoom-in" class="btn-icon" data-tip="Acercar vista">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
-
-      <button id="btn-zoom-out" class="btn-icon" data-tip="Alejar vista">
-        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
     </div>
   </div>
 
-  <!-- Popover discreto de Opciones Avanzadas -->
+  <!-- Popover de Opciones Avanzadas -->
   <div id="options-popover" class="options-popover">
     <div class="opt-row">
       <span class="opt-label">Puestas (Ocaso Sol y Luna)</span>
-      <button id="opt-sunset-btn" class="chip">Oculto</button>
+      <button id="opt-sunset-btn" class="chip" data-tip="Mostrar u ocultar puesta de Sol y Luna en Mapa, 3D y AR">Oculto</button>
     </div>
-
+    <div class="opt-row">
+      <span class="opt-label">Tamaño de letra</span>
+      <div class="opt-chips">
+        <button id="btn-font-down" class="chip" data-tip="Disminuir tamaño de letra">A-</button>
+        <span id="opt-font-val" style="min-width:44px;text-align:center;font-weight:700;color:var(--accent);">100%</span>
+        <button id="btn-font-up" class="chip" data-tip="Aumentar tamaño de letra">A+</button>
+      </div>
+    </div>
     <div class="opt-row" style="flex-direction:column; align-items:flex-start;">
       <span class="opt-label">Cono de cámara (FOV en mapa)</span>
       <div class="opt-chips" id="fov-chips">
-        <button class="chip selected" data-fov="0">Off</button>
-        <button class="chip" data-fov="24">24mm</button>
-        <button class="chip" data-fov="35">35mm</button>
-        <button class="chip" data-fov="50">50mm</button>
-        <button class="chip" data-fov="85">85mm</button>
-        <button class="chip" data-fov="200">200mm</button>
+        <button class="chip selected" data-fov="0" data-tip="Ocultar cono de campo de visión">Off</button>
+        <button class="chip" data-fov="24" data-tip="Gran angular 24mm">24mm</button>
+        <button class="chip" data-fov="35" data-tip="Angular 35mm">35mm</button>
+        <button class="chip" data-fov="50" data-tip="Estándar 50mm">50mm</button>
+        <button class="chip" data-fov="85" data-tip="Tele corto 85mm">85mm</button>
+        <button class="chip" data-fov="200" data-tip="Teleobjetivo 200mm">200mm</button>
       </div>
     </div>
-
     <div class="opt-row" style="flex-direction:column; align-items:flex-start;">
       <div style="display:flex;justify-content:space-between;width:100%;">
         <span class="opt-label">Ajuste fino brújula / AR</span>
         <span id="opt-offset-val" style="color:var(--accent);font-weight:700;">0.0°</span>
       </div>
-      <input id="opt-offset" class="opt-slider" type="range" min="-20" max="20" step="0.5" value="0" />
+      <input id="opt-offset" class="opt-slider" type="range" min="-20" max="20" step="0.5" value="0" data-tip="Corregir desvío magnético de la brújula en AR" />
     </div>
-
     <div class="opt-row" style="flex-direction:column; align-items:flex-start;">
       <div style="display:flex;justify-content:space-between;width:100%;">
         <span class="opt-label">Inclinación cámara 3D</span>
         <span id="opt-pitch3d-val" style="color:var(--accent);font-weight:700;">18°</span>
       </div>
-      <input id="opt-pitch3d" class="opt-slider" type="range" min="4" max="55" step="1" value="18" />
+      <input id="opt-pitch3d" class="opt-slider" type="range" min="4" max="55" step="1" value="18" data-tip="Inclinar la cámara en vista 3D de edificios" />
     </div>
-
     <div class="opt-row">
-      <button id="btn-reload-3d" class="btn-action secondary" style="flex:1;justify-content:center;">Cargar edificios 3D</button>
-      <button id="btn-open-earth" class="btn-action secondary" style="flex:1;justify-content:center;">Google Earth</button>
+      <button id="btn-reload-3d" class="btn-action secondary" style="flex:1;justify-content:center;" data-tip="Descargar edificios 3D reales en la zona actual">Cargar edificios 3D</button>
+      <button id="btn-open-earth" class="btn-action secondary" style="flex:1;justify-content:center;" data-tip="Abrir esta posición y rumbo en Google Earth">Google Earth</button>
     </div>
   </div>
 
-  <!-- Popover de fecha -->
   <div id="date-popover" class="date-popover">
-    <button id="btn-prev-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día anterior">
-      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-    </button>
-    <input type="date" id="date-input" aria-label="Fecha" />
-    <button id="btn-today" class="btn-icon" style="width:38px;height:38px;" data-tip="Volver a hoy">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>
-    </button>
-    <button id="btn-next-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día siguiente">
-      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-    </button>
+    <button id="btn-prev-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día anterior"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <input type="date" id="date-input" aria-label="Fecha" data-tip="Seleccionar fecha exacta" />
+    <button id="btn-today" class="btn-icon" style="width:38px;height:38px;" data-tip="Volver a hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg></button>
+    <button id="btn-next-day" class="btn-icon" style="width:38px;height:38px;" data-tip="Día siguiente"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
   </div>
 
-  <!-- Barra inferior principal (solo iconos) -->
   <div class="dock-bottom">
-    <button id="btn-sun" class="btn-icon active-sun" data-tip="Mostrar u ocultar Sol">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-    </button>
-
-    <button id="btn-moon" class="btn-icon active-moon" data-tip="Mostrar u ocultar Luna">
-      <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-
-    <button id="btn-date" class="btn-icon" data-tip="Elegir fecha">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-    </button>
-
-    <button id="btn-lock" class="btn-icon" data-tip="Bloquear punto para hacer zoom sin moverlo">
-      <svg id="icon-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-    </button>
-
-    <button id="btn-center" class="btn-icon" data-tip="Centrar mapa / Alinear cámara con salida del Sol">
-      <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-    </button>
-
-    <button id="btn-options" class="btn-icon" data-tip="Más opciones: puestas, lente FOV, ajuste AR y 3D">
-      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-    </button>
+    <button id="btn-sun" class="btn-icon active-sun" data-tip="Mostrar u ocultar Sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+    <button id="btn-moon" class="btn-icon active-moon" data-tip="Mostrar u ocultar Luna"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    <button id="btn-date" class="btn-icon" data-tip="Elegir fecha de observación"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
+    <button id="btn-lock" class="btn-icon" data-tip="Bloquear punto para hacer zoom y rotar sin moverlo"><svg id="icon-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></button>
+    <button id="btn-center" class="btn-icon" data-tip="Centrar mapa / Alinear cámara con salida del Sol"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></button>
+    <button id="btn-options" class="btn-icon" data-tip="Más opciones: puestas, tamaño letra, lente FOV y AR"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
   </div>
 
-  <!-- Modal de Calibración de Acelerómetro y Brújula -->
+  <!-- Modal Calibración -->
   <div id="modal-cal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-title">Calibración de sensores</h2>
-        <button id="close-cal" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <h2 class="modal-title">Calibración y nivel AR</h2>
+        <button id="close-cal" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar ventana"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
-
       <div class="modal-section" style="text-align:center;">
-        <div id="cal-status-text" style="font-weight:700;font-size:14px;color:#fbbf24;">Precisión: esperando sensores...</div>
-        <div id="cal-telemetry" style="font-size:12px;color:#94a3b8;margin-top:4px;font-variant-numeric:tabular-nums;">
-          Rumbo: ---° · Elevación: ---° · Alabeo: ---°
+        <div id="cal-status-text" style="font-weight:700;color:#fbbf24;">Precisión: esperando sensores...</div>
+        <div class="telemetry-grid">
+          <div class="tel-cell"><span class="tel-k">Rumbo</span><span id="tel-hdg" class="tel-v">---°</span></div>
+          <div class="tel-cell"><span class="tel-k">Elevación</span><span id="tel-pitch" class="tel-v">---°</span></div>
+          <div class="tel-cell"><span class="tel-k">Inclinación</span><span id="tel-roll" class="tel-v">---°</span></div>
         </div>
         <div class="level-box">
-          <div class="level-cross-h"></div>
-          <div class="level-cross-v"></div>
+          <div class="level-cross-h"></div><div class="level-cross-v"></div>
           <div id="level-bubble" class="level-bubble"></div>
         </div>
       </div>
-
       <div class="modal-section">
-        <strong>Cómo calibrar correctamente:</strong>
+        <strong>¿Para qué sirve el nivel?</strong>
         <ul>
-          <li><strong>Brújula (Magnetómetro):</strong> aléjate de coches, barandillas o imanes y describe un <strong>8 grande en el aire</strong> 3 veces girando la muñeca.</li>
-          <li><strong>Acelerómetro / Nivel:</strong> apoya el móvil en una superficie plana 3 segundos o inclínalo suavemente hasta centrar la burbuja verde.</li>
-          <li><strong>Ajuste fino:</strong> si notas un pequeño desvío fijo en AR, usa el control deslizante de ajuste en el menú de opciones.</li>
+          <li>Indica si sujetas el móvil <strong>en vertical apuntando recto al horizonte (0°)</strong> como al hacer una foto. Si lo tumbas en horizontal, la cámara mira al suelo (~ -90°) y la burbuja baja.</li>
+          <li><strong>Calibrar brújula:</strong> aléjate de metales y describe un <strong>8 grande en el aire</strong> 3 veces girando la muñeca.</li>
+          <li><strong>Ajuste fino:</strong> si notas un desvío fijo en AR, usa el deslizador en el menú de opciones.</li>
         </ul>
         <div class="btn-row">
-          <button id="btn-req-sensors" class="btn-action">Activar / Reactivar sensores</button>
-          <button id="btn-reset-offset" class="btn-action secondary">Resetear desvío (0°)</button>
+          <button id="btn-req-sensors" class="btn-action" data-tip="Solicitar o reactivar permisos de sensores">Reactivar sensores</button>
+          <button id="btn-reset-offset" class="btn-action secondary" data-tip="Restablecer corrección manual de brújula a 0 grados">Reset desvío (0°)</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal de Puntos Guardados y Copia (.json) -->
+  <!-- Modal Puntos -->
   <div id="modal-spots" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
         <h2 class="modal-title">Puntos guardados y copia</h2>
-        <button id="close-spots" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <button id="close-spots" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar ventana"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
-
       <div class="spot-form">
         <input id="spot-name-input" type="text" placeholder="Nombre del punto actual..." maxlength="60" />
-        <button id="btn-save-spot" class="btn-action">Guardar</button>
+        <button id="btn-save-spot" class="btn-action" data-tip="Guardar coordenadas actuales en favoritos">Guardar</button>
       </div>
-
       <div id="spot-list" class="spot-list"></div>
-
       <div class="modal-section" style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
         <strong>Copia de seguridad local</strong>
         <div class="btn-row">
-          <button id="btn-export" class="btn-action secondary">Exportar copia (.json)</button>
-          <button id="btn-import" class="btn-action secondary">Importar copia (.json)</button>
+          <button id="btn-export" class="btn-action secondary" data-tip="Descargar copia de puntos y ajustes en JSON">Exportar copia (.json)</button>
+          <button id="btn-import" class="btn-action secondary" data-tip="Restaurar puntos y ajustes desde archivo JSON">Importar copia (.json)</button>
           <input id="import-file" type="file" accept=".json,application/json" style="display:none;" />
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal de Ayuda, Instalación y Versión -->
+  <!-- Modal Ayuda -->
   <div id="modal-help" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
         <h2 class="modal-title">Azimut Sol y Luna</h2>
-        <button id="close-help" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <button id="close-help" class="btn-icon" style="width:36px;height:36px;" data-tip="Cerrar ventana"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
-
+      <div class="modal-section">Identifica la salida y puesta del <strong>Sol</strong> y la <strong>Luna</strong> en <strong>Mapa 2D rotable</strong>, <strong>Vista 3D con edificios reales</strong> y <strong>Realidad Aumentada</strong>.</div>
       <div class="modal-section">
-        Identifica el punto exacto de salida (y opcionalmente puesta) del <strong>Sol</strong> y la <strong>Luna</strong> en <strong>Mapa 2D</strong>, <strong>Vista 3D con edificios reales</strong> y <strong>Realidad Aumentada</strong> con cámara.
-      </div>
-
-      <div class="modal-section">
-        <strong>Instrucciones rápidas:</strong>
+        <strong>Controles principales:</strong>
         <ul>
-          <li><strong>Vista 2D / 3D / AR:</strong> pulsa el botón del cubo (arriba derecha) para alternar entre mapa 2D, perspectiva 3D con edificios OSM y cámara AR con Sol/Luna a medio salir en el horizonte.</li>
-          <li><strong>Más opciones:</strong> pulsa el botón de controles (barra inferior derecha) para activar puestas, cono de cámara (24–200mm), ajuste de brújula o abrir en Google Earth.</li>
-          <li><strong>Tooltips:</strong> mantén pulsado cualquier botón medio segundo para ver su función.</li>
+          <li><strong>Rotar mapa 2D:</strong> gira con <strong>dos dedos</strong> en móvil o arrastra con el <strong>botón derecho del ratón</strong> en PC.</li>
+          <li><strong>Menú derecho (☰):</strong> despliega el selector 2D/3D/AR, capas Google Maps, GPS, HUD y botón Norte.</li>
+          <li><strong>Opciones (barra inferior derecha):</strong> puestas de Sol/Luna (también en AR), tamaño de letra, cono FOV (24–200mm) y ajuste AR.</li>
         </ul>
       </div>
-
-      <div class="modal-section">
-        <strong>Instalar como app:</strong>
-        <div style="margin-top:4px;">Si no aparece el botón de instalar, abre el menú <strong>⋮</strong> de Chrome y elige <strong>Instalar aplicación</strong>.</div>
-        <div class="btn-row">
-          <button id="btn-install-modal" class="btn-action hidden">Instalar</button>
-        </div>
-      </div>
-
       <div class="modal-footer">
         <div>Versión de la PWA: <span id="ver-app"></span> · Última versión: <span id="ver-date"></span></div>
         <div>Service Worker activo: <span id="ver-sw">comprobando...</span></div>
         <div id="sw-mismatch-warn" class="sw-warn" style="display:none;"></div>
         <div class="btn-row" style="margin-top:8px;">
-          <button id="btn-check-update" class="btn-action secondary" style="padding:6px 10px;font-size:12px;">Buscar actualización</button>
+          <button id="btn-check-update" class="btn-action secondary" style="padding:6px 10px;" data-tip="Comprobar si hay nueva versión en caché">Buscar actualización</button>
+          <button id="btn-install-modal" class="btn-action hidden" data-tip="Instalar PWA en el dispositivo">Instalar</button>
         </div>
         <div class="made-by">Made with AI by Javinet3D</div>
       </div>
@@ -556,256 +417,101 @@
   <div id="toast"></div>
 
   <script>
-    const APP_VERSION = '2.0.0';
+    const APP_VERSION = '2.1.0';
     const APP_DATE = '24/12/2026';
-    const EXPECTED_CACHE = 'azimut-sol-luna-v2.0.0';
+    const EXPECTED_CACHE = 'azimut-sol-luna-v2.1.0';
 
-    /* =========================================================================
-       1. MOTOR ASTRONÓMICO (Salidas, Puestas, Hora Dorada, Fase Lunar, Trayectorias)
-       ========================================================================= */
     const Astro = (() => {
-      const PI = Math.PI, sin = Math.sin, cos = Math.cos, tan = Math.tan,
-            asin = Math.asin, atan = Math.atan2, acos = Math.acos, rad = PI / 180;
-      const dayMs = 86400000, J1970 = 2440588, J2000 = 2451545;
-      const e = rad * 23.4397;
-
-      const toJulian = (d) => d.valueOf() / dayMs - 0.5 + J1970;
-      const fromJulian = (j) => new Date((j + 0.5 - J1970) * dayMs);
-      const toDays = (d) => toJulian(d) - J2000;
-
+      const PI = Math.PI, sin = Math.sin, cos = Math.cos, tan = Math.tan, asin = Math.asin, atan = Math.atan2, acos = Math.acos, rad = PI / 180;
+      const dayMs = 86400000, J1970 = 2440588, J2000 = 2451545, e = rad * 23.4397;
+      const toJulian = (d) => d.valueOf() / dayMs - 0.5 + J1970, fromJulian = (j) => new Date((j + 0.5 - J1970) * dayMs), toDays = (d) => toJulian(d) - J2000;
       const rightAscension = (l, b) => atan(sin(l) * cos(e) - tan(b) * sin(e), cos(l));
       const declination = (l, b) => asin(sin(b) * cos(e) + cos(b) * sin(e) * sin(l));
       const azimuth = (H, phi, dec) => atan(sin(H), cos(H) * sin(phi) - tan(dec) * cos(phi));
       const altitude = (H, phi, dec) => asin(sin(phi) * sin(dec) + cos(phi) * cos(dec) * cos(H));
       const siderealTime = (d, lw) => rad * (280.16 + 360.9856235 * d) - lw;
-
       const solarMeanAnomaly = (d) => rad * (357.5291 + 0.98560028 * d);
-      const eclipticLongitude = (M) => {
-        const C = rad * (1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M));
-        return M + C + rad * 102.9372 + PI;
-      };
-      const sunCoords = (d) => {
-        const M = solarMeanAnomaly(d), L = eclipticLongitude(M);
-        return { dec: declination(L, 0), ra: rightAscension(L, 0) };
-      };
-
-      const getSunPosition = (date, lat, lng) => {
-        const lw = rad * -lng, phi = rad * lat, d = toDays(date);
-        const c = sunCoords(d), H = siderealTime(d, lw) - c.ra;
-        return { azimuth: azimuth(H, phi, c.dec), altitude: altitude(H, phi, c.dec) };
-      };
-
+      const eclipticLongitude = (M) => M + rad * (1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M)) + rad * 102.9372 + PI;
+      const sunCoords = (d) => { const M = solarMeanAnomaly(d), L = eclipticLongitude(M); return { dec: declination(L, 0), ra: rightAscension(L, 0) }; };
+      const getSunPosition = (date, lat, lng) => { const lw = rad * -lng, phi = rad * lat, d = toDays(date), c = sunCoords(d), H = siderealTime(d, lw) - c.ra; return { azimuth: azimuth(H, phi, c.dec), altitude: altitude(H, phi, c.dec) }; };
       const getSunTimes = (date, lat, lng) => {
-        const lw = rad * -lng, phi = rad * lat;
-        const d = toDays(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0));
-        const n = Math.round(d - 0.0009 - lw / (2 * PI));
-        const ds = 0.0009 + lw / (2 * PI) + n;
-        const M = solarMeanAnomaly(ds), L = eclipticLongitude(M), dec = declination(L, 0);
-        const Jnoon = J2000 + ds + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
-
-        const calcPair = (angleDeg) => {
-          const h0 = angleDeg * rad;
-          const cosH = (sin(h0) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec));
+        const lw = rad * -lng, phi = rad * lat, d = toDays(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0));
+        const n = Math.round(d - 0.0009 - lw / (2 * PI)), ds = 0.0009 + lw / (2 * PI) + n;
+        const M = solarMeanAnomaly(ds), L = eclipticLongitude(M), dec = declination(L, 0), Jnoon = J2000 + ds + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
+        const calcPair = (ang) => {
+          const cosH = (sin(ang * rad) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec));
           if (cosH < -1 || cosH > 1) return { rise: null, set: null };
-          const w = acos(cosH);
-          const a = 0.0009 + (w + lw) / (2 * PI) + n;
-          const Jset = J2000 + a + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
-          const Jrise = Jnoon - (Jset - Jnoon);
-          return { rise: fromJulian(Jrise), set: fromJulian(Jset) };
+          const w = acos(cosH), a = 0.0009 + (w + lw) / (2 * PI) + n, Jset = J2000 + a + 0.0053 * sin(M) - 0.0069 * sin(2 * L);
+          return { rise: fromJulian(Jnoon - (Jset - Jnoon)), set: fromJulian(Jset) };
         };
-
-        const horizon = calcPair(-0.833);
-        const golden = calcPair(6.0);
-        return {
-          sunrise: horizon.rise,
-          sunset: horizon.set,
-          goldenMorningEnd: golden.rise,
-          goldenEveningStart: golden.set
-        };
+        const h = calcPair(-0.833), g = calcPair(6.0);
+        return { sunrise: h.rise, sunset: h.set, goldenMorningEnd: g.rise };
       };
-
       const moonCoords = (d) => {
-        const L = rad * (218.316 + 13.176396 * d);
-        const M = rad * (134.963 + 13.064993 * d);
-        const F = rad * (93.272 + 13.229350 * d);
-        const l = L + rad * 6.289 * sin(M);
-        const b = rad * 5.128 * sin(F);
-        const dt = 385001 - 20905 * cos(M);
-        return { ra: rightAscension(l, b), dec: declination(l, b), dist: dt };
+        const L = rad * (218.316 + 13.176396 * d), M = rad * (134.963 + 13.064993 * d), F = rad * (93.272 + 13.229350 * d);
+        return { ra: rightAscension(L + rad * 6.289 * sin(M), rad * 5.128 * sin(F)), dec: declination(L + rad * 6.289 * sin(M), rad * 5.128 * sin(F)), dist: 385001 - 20905 * cos(M) };
       };
-
       const getMoonPosition = (date, lat, lng) => {
-        const lw = rad * -lng, phi = rad * lat, d = toDays(date);
-        const c = moonCoords(d), H = siderealTime(d, lw) - c.ra;
-        let h = altitude(H, phi, c.dec);
-        h += rad * 0.017 / tan(h + rad * 10.26 / (h + rad * 5.10));
+        const lw = rad * -lng, phi = rad * lat, d = toDays(date), c = moonCoords(d), H = siderealTime(d, lw) - c.ra;
+        let h = altitude(H, phi, c.dec); h += rad * 0.017 / tan(h + rad * 10.26 / (h + rad * 5.10));
         return { azimuth: azimuth(H, phi, c.dec), altitude: h };
       };
-
       const getMoonIllumination = (date) => {
         const d = toDays(date), s = sunCoords(d), m = moonCoords(d), sdist = 149598000;
         const phi = acos(sin(s.dec) * sin(m.dec) + cos(s.dec) * cos(m.dec) * cos(s.ra - m.ra));
-        const inc = atan(sdist * sin(phi), m.dist - sdist * cos(phi));
-        return Math.round(((1 + cos(inc)) / 2) * 100);
+        return Math.round(((1 + cos(atan(sdist * sin(phi), m.dist - sdist * cos(phi)))) / 2) * 100);
       };
-
       const getMoonTimes = (date, lat, lng) => {
-        const t = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
-        const hc = 0.133 * rad;
-        let h0 = getMoonPosition(t, lat, lng).altitude - hc;
+        const t = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0), hc = 0.133 * rad;
+        let h0 = getMoonPosition(t, lat, lng).altitude - hc, rise = null, set = null;
         const hoursLater = (d, h) => new Date(d.valueOf() + h * 3600000);
-        let rise = null, set = null;
-
         for (let i = 1; i <= 24; i += 2) {
-          const h1 = getMoonPosition(hoursLater(t, i), lat, lng).altitude - hc;
-          const h2 = getMoonPosition(hoursLater(t, i + 1), lat, lng).altitude - hc;
-          const a = (h0 + h2) / 2 - h1;
-          const b = (h2 - h0) / 2;
-          const xe = -b / (2 * a);
-          const ye = (a * xe + b) * xe + h1;
-          const disc = b * b - 4 * a * h1;
+          const h1 = getMoonPosition(hoursLater(t, i), lat, lng).altitude - hc, h2 = getMoonPosition(hoursLater(t, i + 1), lat, lng).altitude - hc;
+          const a = (h0 + h2) / 2 - h1, b = (h2 - h0) / 2, xe = -b / (2 * a), ye = (a * xe + b) * xe + h1, disc = b * b - 4 * a * h1;
           let roots = 0, x1 = 0, x2 = 0;
-
-          if (disc >= 0) {
-            const dx = Math.sqrt(disc) / (Math.abs(a) * 2);
-            x1 = xe - dx; x2 = xe + dx;
-            if (Math.abs(x1) <= 1) roots++;
-            if (Math.abs(x2) <= 1) roots++;
-            if (x1 < -1) x1 = x2;
-          }
-          if (roots === 1) {
-            if (h0 < 0) rise = hoursLater(t, i + x1);
-            else set = hoursLater(t, i + x1);
-          } else if (roots === 2) {
-            rise = hoursLater(t, i + (ye < 0 ? x2 : x1));
-            set = hoursLater(t, i + (ye < 0 ? x1 : x2));
-          }
-          if (rise && set) break;
-          h0 = h2;
+          if (disc >= 0) { const dx = Math.sqrt(disc) / (Math.abs(a) * 2); x1 = xe - dx; x2 = xe + dx; if (Math.abs(x1) <= 1) roots++; if (Math.abs(x2) <= 1) roots++; if (x1 < -1) x1 = x2; }
+          if (roots === 1) { if (h0 < 0) rise = hoursLater(t, i + x1); else set = hoursLater(t, i + x1); }
+          else if (roots === 2) { rise = hoursLater(t, i + (ye < 0 ? x2 : x1)); set = hoursLater(t, i + (ye < 0 ? x1 : x2)); }
+          if (rise && set) break; h0 = h2;
         }
         return { rise, set };
       };
-
-      const toCompassDeg = (azRad) => ((azRad * 180 / PI) + 180 + 360) % 360;
-      const toElevDeg = (altRad) => altRad * 180 / PI;
-      return { getSunTimes, getSunPosition, getMoonTimes, getMoonPosition, getMoonIllumination, toCompassDeg, toElevDeg };
+      return { getSunTimes, getSunPosition, getMoonTimes, getMoonPosition, getMoonIllumination, toCompassDeg: (a) => ((a * 180 / PI) + 180 + 360) % 360, toElevDeg: (a) => a * 180 / PI };
     })();
 
-    /* =========================================================================
-       2. ALMACENAMIENTO LOCAL (localStorage + IndexedDB)
-       ========================================================================= */
-    const STORAGE_KEY = 'azimut_settings_v2';
-    const DB_NAME = 'azimut_db_v1';
-    const STORE_SPOTS = 'spots';
+    const STORAGE_KEY = 'azimut_settings_v21', DB_NAME = 'azimut_db_v1', STORE_SPOTS = 'spots';
     let db = null;
+    function openDB() { return new Promise((res) => { if (!('indexedDB' in window)) return res(null); try { const r = indexedDB.open(DB_NAME, 1); r.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains(STORE_SPOTS)) e.target.result.createObjectStore(STORE_SPOTS, { keyPath: 'id' }); }; r.onsuccess = (e) => { db = e.target.result; res(db); }; r.onerror = () => res(null); } catch { res(null); } }); }
+    function dbGetAllSpots() { return new Promise((res) => { if (!db) { try { return res(JSON.parse(localStorage.getItem('azimut_spots_fallback') || '[]')); } catch { return res([]); } } try { const r = db.transaction(STORE_SPOTS, 'readonly').objectStore(STORE_SPOTS).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch { res([]); } }); }
+    function dbPutSpot(spot) { if (!db) { const l = state.spots.filter((s) => s.id !== spot.id); l.unshift(spot); try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(l)); } catch {} return; } try { db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS).put(spot); } catch {} }
+    function dbDeleteSpot(id) { if (!db) { try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(state.spots.filter((s) => s.id !== id))); } catch {} return; } try { db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS).delete(id); } catch {} }
+    function dbReplaceAllSpots(spots) { if (!db) { try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(spots)); } catch {} return; } try { const st = db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS); st.clear(); spots.forEach((s) => st.put(s)); } catch {} }
 
-    function openDB() {
-      return new Promise((resolve) => {
-        if (!('indexedDB' in window)) return resolve(null);
-        try {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = (e) => {
-            const idb = e.target.result;
-            if (!idb.objectStoreNames.contains(STORE_SPOTS)) idb.createObjectStore(STORE_SPOTS, { keyPath: 'id' });
-          };
-          req.onsuccess = (e) => { db = e.target.result; resolve(db); };
-          req.onerror = () => resolve(null);
-        } catch { resolve(null); }
-      });
-    }
-
-    function dbGetAllSpots() {
-      return new Promise((resolve) => {
-        if (!db) {
-          try { return resolve(JSON.parse(localStorage.getItem('azimut_spots_fallback') || '[]')); }
-          catch { return resolve([]); }
-        }
-        try {
-          const req = db.transaction(STORE_SPOTS, 'readonly').objectStore(STORE_SPOTS).getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => resolve([]);
-        } catch { resolve([]); }
-      });
-    }
-    function dbPutSpot(spot) {
-      if (!db) {
-        const list = state.spots.filter((s) => s.id !== spot.id); list.unshift(spot);
-        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(list)); } catch {}
-        return;
-      }
-      try { db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS).put(spot); } catch {}
-    }
-    function dbDeleteSpot(id) {
-      if (!db) {
-        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(state.spots.filter((s) => s.id !== id))); } catch {}
-        return;
-      }
-      try { db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS).delete(id); } catch {}
-    }
-    function dbReplaceAllSpots(spots) {
-      if (!db) {
-        try { localStorage.setItem('azimut_spots_fallback', JSON.stringify(spots)); } catch {}
-        return;
-      }
-      try {
-        const store = db.transaction(STORE_SPOTS, 'readwrite').objectStore(STORE_SPOTS);
-        store.clear(); spots.forEach((s) => store.put(s));
-      } catch {}
-    }
-
-    /* =========================================================================
-       3. ESTADO DE LA APLICACIÓN
-       ========================================================================= */
     const state = {
-      lat: 40.3272, lng: -3.7635,
-      centerLat: 40.3272, centerLng: -3.7635,
-      zoom: 16, layer: 'hybrid',
-      mode: '2d', // '2d' | '3d' | 'ar'
-      dateStr: '',
-      showSun: true, showMoon: true, showSets: false,
-      locked: false, showHud: true,
-      fovFocalMm: 0, // 0 = off, 24, 35, 50, 85, 200
-      arOffsetDeg: 0,
-      yaw3d: 95,
-      pitch3d: 18,
-      spots: [],
-      buildings3d: [],
-      buildingsLoading: false,
-      buildingsOriginKey: '',
+      lat: 40.3272, lng: -3.7635, centerLat: 40.3272, centerLng: -3.7635,
+      zoom: 16, mapRotationDeg: 0, layer: 'hybrid', mode: '2d', dateStr: '',
+      showSun: true, showMoon: true, showSets: false, locked: false, showHud: true,
+      fovFocalMm: 0, arOffsetDeg: 0, fontScale: 1.0, yaw3d: 95, pitch3d: 18,
+      spots: [], buildings3d: [], buildingsLoading: false, buildingsOriginKey: '',
       astro: { sunRise: null, sunSet: null, moonRise: null, moonSet: null, goldenMorning: null, moonIllum: 0, sunArc: [], moonArc: [] },
       sensor: { heading: 90, pitch: 0, roll: 0, accuracy: 'low', active: false }
     };
 
-    function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function getStateDate() {
-      const [y, m, d] = (state.dateStr || todayStr()).split('-').map(Number);
-      return new Date(y, m - 1, d, 12, 0, 0);
-    }
+    function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function getStateDate() { const [y, m, d] = (state.dateStr || todayStr()).split('-').map(Number); return new Date(y, m - 1, d, 12, 0, 0); }
     function saveSettings() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          lat: state.lat, lng: state.lng, centerLat: state.centerLat, centerLng: state.centerLng,
-          zoom: state.zoom, layer: state.layer, dateStr: state.dateStr,
-          showSun: state.showSun, showMoon: state.showMoon, showSets: state.showSets,
-          locked: state.locked, showHud: state.showHud,
-          fovFocalMm: state.fovFocalMm, arOffsetDeg: state.arOffsetDeg,
-          pitch3d: state.pitch3d
-        }));
-      } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ lat: state.lat, lng: state.lng, centerLat: state.centerLat, centerLng: state.centerLng, zoom: state.zoom, mapRotationDeg: state.mapRotationDeg, layer: state.layer, dateStr: state.dateStr, showSun: state.showSun, showMoon: state.showMoon, showSets: state.showSets, locked: state.locked, showHud: state.showHud, fovFocalMm: state.fovFocalMm, arOffsetDeg: state.arOffsetDeg, fontScale: state.fontScale, pitch3d: state.pitch3d })); } catch {}
     }
     function loadSettings() {
       state.dateStr = todayStr();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('azimut_settings_v1');
-        if (!raw) return;
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('azimut_settings_v2'); if (!raw) return;
         const s = JSON.parse(raw);
         if (typeof s.lat === 'number' && typeof s.lng === 'number') { state.lat = s.lat; state.lng = s.lng; }
         state.centerLat = typeof s.centerLat === 'number' ? s.centerLat : state.lat;
         state.centerLng = typeof s.centerLng === 'number' ? s.centerLng : state.lng;
         if (typeof s.zoom === 'number') state.zoom = Math.min(20, Math.max(3, s.zoom));
+        if (typeof s.mapRotationDeg === 'number') state.mapRotationDeg = ((s.mapRotationDeg % 360) + 360) % 360;
         if (['hybrid', 'satellite', 'roadmap', 'terrain'].includes(s.layer)) state.layer = s.layer;
         if (typeof s.dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dateStr)) state.dateStr = s.dateStr;
         if (typeof s.showSun === 'boolean') state.showSun = s.showSun;
@@ -815,140 +521,81 @@
         if (typeof s.showHud === 'boolean') state.showHud = s.showHud;
         if (typeof s.fovFocalMm === 'number') state.fovFocalMm = s.fovFocalMm;
         if (typeof s.arOffsetDeg === 'number') state.arOffsetDeg = s.arOffsetDeg;
+        if (typeof s.fontScale === 'number') state.fontScale = Math.min(1.4, Math.max(0.8, s.fontScale));
         if (typeof s.pitch3d === 'number') state.pitch3d = s.pitch3d;
       } catch {}
     }
 
-    /* =========================================================================
-       4. MOTOR DE MAPA 2D, VISTA 3D CON EDIFICIOS OSM Y REALIDAD AUMENTADA
-       ========================================================================= */
-    const canvas = document.getElementById('map-canvas');
-    const ctx = canvas.getContext('2d');
-    const arVideo = document.getElementById('ar-video');
-    const TILE_SIZE = 256;
-    const LAYER_CODES = { hybrid: 'y', satellite: 's', roadmap: 'm', terrain: 'p' };
-    const tileCache = new Map();
-    let renderScheduled = false;
-    let arStream = null;
+    const canvas = document.getElementById('map-canvas'), ctx = canvas.getContext('2d'), arVideo = document.getElementById('ar-video');
+    const TILE_SIZE = 256, LAYER_CODES = { hybrid: 'y', satellite: 's', roadmap: 'm', terrain: 'p' }, tileCache = new Map();
+    let renderScheduled = false, arStream = null;
 
     function latLngToWorld(lat, lng, zoom) {
-      const cLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
-      const sinLat = Math.sin(cLat * Math.PI / 180);
-      const scale = TILE_SIZE * Math.pow(2, zoom);
-      return {
-        x: ((lng + 180) / 360) * scale,
-        y: (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale
-      };
+      const cLat = Math.max(-85.05112878, Math.min(85.05112878, lat)), sinLat = Math.sin(cLat * Math.PI / 180), sc = TILE_SIZE * Math.pow(2, zoom);
+      return { x: ((lng + 180) / 360) * sc, y: (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * sc };
     }
     function worldToLatLng(x, y, zoom) {
-      const scale = TILE_SIZE * Math.pow(2, zoom);
-      const lng = (x / scale) * 360 - 180;
-      const n = Math.PI - (2 * Math.PI * y) / scale;
-      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-      return { lat: Math.max(-85.05112878, Math.min(85.05112878, lat)), lng: ((lng + 540) % 360) - 180 };
+      const sc = TILE_SIZE * Math.pow(2, zoom), lng = (x / sc) * 360 - 180, n = Math.PI - (2 * Math.PI * y) / sc;
+      return { lat: Math.max(-85.05112878, Math.min(85.05112878, (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))))), lng: ((lng + 540) % 360) - 180 };
     }
     function screenToLatLng(sx, sy) {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const w = canvas.clientWidth, h = canvas.clientHeight, dx = sx - w / 2, dy = sy - h / 2, rad = state.mapRotationDeg * Math.PI / 180;
       const cW = latLngToWorld(state.centerLat, state.centerLng, state.zoom);
-      return worldToLatLng(cW.x + (sx - w / 2), cW.y + (sy - h / 2), state.zoom);
+      return worldToLatLng(cW.x + (dx * Math.cos(rad) - dy * Math.sin(rad)), cW.y + (dx * Math.sin(rad) + dy * Math.cos(rad)), state.zoom);
     }
     function latLngToScreen(lat, lng) {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const cW = latLngToWorld(state.centerLat, state.centerLng, state.zoom);
-      const pW = latLngToWorld(lat, lng, state.zoom);
-      return { x: w / 2 + (pW.x - cW.x), y: h / 2 + (pW.y - cW.y) };
+      const w = canvas.clientWidth, h = canvas.clientHeight, cW = latLngToWorld(state.centerLat, state.centerLng, state.zoom), pW = latLngToWorld(lat, lng, state.zoom);
+      const dx = pW.x - cW.x, dy = pW.y - cW.y, rad = -state.mapRotationDeg * Math.PI / 180;
+      return { x: w / 2 + (dx * Math.cos(rad) - dy * Math.sin(rad)), y: h / 2 + (dx * Math.sin(rad) + dy * Math.cos(rad)) };
     }
     function destinationPoint(lat, lng, bearingDeg, distanceKm) {
-      const R = 6371, d = distanceKm / R, brng = bearingDeg * Math.PI / 180;
-      const lat1 = lat * Math.PI / 180, lon1 = lng * Math.PI / 180;
+      const R = 6371, d = distanceKm / R, brng = bearingDeg * Math.PI / 180, lat1 = lat * Math.PI / 180, lon1 = lng * Math.PI / 180;
       const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(brng));
       const lon2 = lon1 + Math.atan2(Math.sin(brng) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
       return { lat: lat2 * 180 / Math.PI, lng: lon2 * 180 / Math.PI };
     }
     function getTile(layer, z, x, y) {
-      const n = Math.pow(2, z), wx = ((x % n) + n) % n;
-      if (y < 0 || y >= n) return null;
-      const key = `${layer}/${z}/${wx}/${y}`;
-      let entry = tileCache.get(key);
+      const n = Math.pow(2, z), wx = ((x % n) + n) % n; if (y < 0 || y >= n) return null;
+      const key = `${layer}/${z}/${wx}/${y}`; let entry = tileCache.get(key);
       if (entry) { tileCache.delete(key); tileCache.set(key, entry); return entry; }
       entry = { img: new Image(), loaded: false };
-      if (tileCache.size >= 260) tileCache.delete(tileCache.keys().next().value);
+      if (tileCache.size >= 300) tileCache.delete(tileCache.keys().next().value);
       tileCache.set(key, entry);
-      const lyrs = LAYER_CODES[layer] || 'y', sub = (wx + y) % 4;
       entry.img.onload = () => { entry.loaded = true; scheduleRender(); };
-      entry.img.src = `https://mt${sub}.google.com/vt/lyrs=${lyrs}&x=${wx}&y=${y}&z=${z}`;
+      entry.img.src = `https://mt${(wx + y) % 4}.google.com/vt/lyrs=${LAYER_CODES[layer] || 'y'}&x=${wx}&y=${y}&z=${z}`;
       return entry;
     }
-
-    function scheduleRender() {
-      if (renderScheduled) return;
-      renderScheduled = true;
-      requestAnimationFrame(() => {
-        renderScheduled = false;
-        if (state.mode === '2d') render2D();
-        else if (state.mode === '3d') render3D();
-        else renderAR();
-      });
-    }
-
+    function scheduleRender() { if (renderScheduled) return; renderScheduled = true; requestAnimationFrame(() => { renderScheduled = false; if (state.mode === '2d') render2D(); else if (state.mode === '3d') render3D(); else renderAR(); }); }
     function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth, h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      scheduleRender();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); scheduleRender();
     }
 
-    /* --- 4A. RENDER 2D --- */
     function drawAzimuthRay2D(deg, color, dashed, withFov) {
-      const distances = [0, 0.02, 0.08, 0.25, 0.8, 2.5, 8, 25, 80, 220];
-      const pts = distances.map((km) => {
-        const p = km === 0 ? { lat: state.lat, lng: state.lng } : destinationPoint(state.lat, state.lng, deg, km);
-        return latLngToScreen(p.lat, p.lng);
-      });
-      ctx.save();
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-      // Cono FOV opcional (campo de visión horizontal full-frame 36mm)
+      const pts = [0, 0.02, 0.08, 0.25, 0.8, 2.5, 8, 25, 80, 220].map((km) => { const p = km === 0 ? { lat: state.lat, lng: state.lng } : destinationPoint(state.lat, state.lng, deg, km); return latLngToScreen(p.lat, p.lng); });
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (withFov && state.fovFocalMm > 0) {
-        const halfFovDeg = (Math.atan(36 / (2 * state.fovFocalMm)) * 180 / Math.PI);
-        const pL = destinationPoint(state.lat, state.lng, (deg - halfFovDeg + 360) % 360, 15);
-        const pR = destinationPoint(state.lat, state.lng, (deg + halfFovDeg) % 360, 15);
+        const hf = Math.atan(36 / (2 * state.fovFocalMm)) * 180 / Math.PI;
+        const pL = destinationPoint(state.lat, state.lng, (deg - hf + 360) % 360, 15), pR = destinationPoint(state.lat, state.lng, (deg + hf) % 360, 15);
         const s0 = pts[0], sL = latLngToScreen(pL.lat, pL.lng), sR = latLngToScreen(pR.lat, pR.lng);
-        ctx.beginPath();
-        ctx.moveTo(s0.x, s0.y); ctx.lineTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.closePath();
-        ctx.fillStyle = color === '#ffb300' ? 'rgba(255, 179, 0, 0.13)' : 'rgba(56, 189, 248, 0.13)';
-        ctx.fill();
-        ctx.strokeStyle = color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.4;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.closePath();
+        ctx.fillStyle = color === '#ffb300' ? 'rgba(255,179,0,0.13)' : 'rgba(56,189,248,0.13)'; ctx.fill();
+        ctx.strokeStyle = color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
       }
-
-      ctx.beginPath();
-      pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 6;
-      if (dashed) ctx.setLineDash([12, 9]);
-      ctx.stroke();
-
-      ctx.beginPath();
-      pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.strokeStyle = color; ctx.lineWidth = 3.2;
-      if (dashed) ctx.setLineDash([12, 9]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      const origin = pts[0], ang = (deg - 90) * Math.PI / 180;
+      ctx.beginPath(); pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 6; if (dashed) ctx.setLineDash([12, 9]); ctx.stroke();
+      ctx.beginPath(); pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.strokeStyle = color; ctx.lineWidth = 3.2; if (dashed) ctx.setLineDash([12, 9]); ctx.stroke(); ctx.setLineDash([]);
+      const origin = pts[0], ang = (deg - state.mapRotationDeg - 90) * Math.PI / 180;
       const bx = origin.x + Math.cos(ang) * 66, by = origin.y + Math.sin(ang) * 66;
       if (bx > 30 && bx < canvas.clientWidth - 30 && by > 30 && by < canvas.clientHeight - 30) {
-        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.font = `700 ${Math.round(11 * state.fontScale)}px system-ui, sans-serif`;
         const lbl = `${deg.toFixed(1)}°`, tw = ctx.measureText(lbl).width + 10;
         ctx.fillStyle = 'rgba(11,14,20,0.84)'; ctx.strokeStyle = color; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(bx - tw / 2, by - 10, tw, 20, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(lbl, bx, by + 0.5);
+        ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, bx, by + 0.5);
       }
       ctx.restore();
     }
@@ -956,30 +603,17 @@
     function render2D() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       ctx.fillStyle = '#0e131d'; ctx.fillRect(0, 0, w, h);
-      const step = 48;
-      ctx.strokeStyle = 'rgba(148,163,184,0.08)'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let x = (w / 2) % step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-      for (let y = (h / 2) % step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-      ctx.stroke();
+      const iz = Math.max(3, Math.min(20, Math.round(state.zoom))), sf = Math.pow(2, state.zoom - iz), tds = TILE_SIZE * sf;
+      const cW = latLngToWorld(state.centerLat, state.centerLng, iz), diag = Math.hypot(w, h) / 2;
+      const minTx = Math.floor((cW.x - diag / sf) / TILE_SIZE), maxTx = Math.floor((cW.x + diag / sf) / TILE_SIZE);
+      const minTy = Math.floor((cW.y - diag / sf) / TILE_SIZE), maxTy = Math.floor((cW.y + diag / sf) / TILE_SIZE);
 
-      const intZoom = Math.max(3, Math.min(20, Math.round(state.zoom)));
-      const scaleFactor = Math.pow(2, state.zoom - intZoom);
-      const tileDrawSize = TILE_SIZE * scaleFactor;
-      const centerW = latLngToWorld(state.centerLat, state.centerLng, intZoom);
-      const minTx = Math.floor((centerW.x - (w / 2) / scaleFactor) / TILE_SIZE);
-      const maxTx = Math.floor((centerW.x + (w / 2) / scaleFactor) / TILE_SIZE);
-      const minTy = Math.floor((centerW.y - (h / 2) / scaleFactor) / TILE_SIZE);
-      const maxTy = Math.floor((centerW.y + (h / 2) / scaleFactor) / TILE_SIZE);
-
-      for (let tx = minTx; tx <= maxTx; tx++) {
-        for (let ty = minTy; ty <= maxTy; ty++) {
-          const dx = w / 2 + (tx * TILE_SIZE - centerW.x) * scaleFactor;
-          const dy = h / 2 + (ty * TILE_SIZE - centerW.y) * scaleFactor;
-          const tile = getTile(state.layer, intZoom, tx, ty);
-          if (tile && tile.loaded) ctx.drawImage(tile.img, Math.floor(dx), Math.floor(dy), Math.ceil(tileDrawSize) + 1, Math.ceil(tileDrawSize) + 1);
-        }
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-state.mapRotationDeg * Math.PI / 180); ctx.translate(-w / 2, -h / 2);
+      for (let tx = minTx; tx <= maxTx; tx++) for (let ty = minTy; ty <= maxTy; ty++) {
+        const t = getTile(state.layer, iz, tx, ty);
+        if (t && t.loaded) ctx.drawImage(t.img, Math.floor(w / 2 + (tx * TILE_SIZE - cW.x) * sf), Math.floor(h / 2 + (ty * TILE_SIZE - cW.y) * sf), Math.ceil(tds) + 1, Math.ceil(tds) + 1);
       }
+      ctx.restore();
 
       if (state.showSun && state.astro.sunRise) drawAzimuthRay2D(state.astro.sunRise.deg, '#ffb300', false, true);
       if (state.showSun && state.showSets && state.astro.sunSet) drawAzimuthRay2D(state.astro.sunSet.deg, '#f97316', false, false);
@@ -987,517 +621,240 @@
       if (state.showMoon && state.showSets && state.astro.moonSet) drawAzimuthRay2D(state.astro.moonSet.deg, '#a78bfa', true, false);
 
       const pin = latLngToScreen(state.lat, state.lng);
-      ctx.save();
-      ctx.beginPath(); ctx.arc(pin.x, pin.y, 13, 0, Math.PI * 2);
+      ctx.save(); ctx.beginPath(); ctx.arc(pin.x, pin.y, 13, 0, Math.PI * 2);
       ctx.fillStyle = state.locked ? 'rgba(248,113,113,0.25)' : 'rgba(255,255,255,0.24)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(pin.x, pin.y, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = state.locked ? '#ef4444' : '#0f172a'; ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.arc(pin.x, pin.y, 7.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = state.locked ? '#ef4444' : '#0f172a'; ctx.stroke(); ctx.restore();
     }
 
-    /* --- 4B. CARGA DE EDIFICIOS 3D REALES (OSM OVERPASS) --- */
     function loadBuildings3D(force = false) {
       const key = `${state.lat.toFixed(4)},${state.lng.toFixed(4)}`;
       if (!force && state.buildingsOriginKey === key && state.buildings3d.length) return;
       if (state.buildingsLoading) return;
-      state.buildingsLoading = true;
-      state.buildingsOriginKey = key;
+      state.buildingsLoading = true; state.buildingsOriginKey = key;
       showToast('Cargando edificios 3D cercanos...');
-
-      const dLat = 0.0045, dLng = 0.0058;
-      const q = `[out:json][timeout:12];way["building"](${state.lat - dLat},${state.lng - dLng},${state.lat + dLat},${state.lng + dLng});out body;>;out skel qt;`;
+      const q = `[out:json][timeout:12];way["building"](${state.lat - 0.0045},${state.lng - 0.0058},${state.lat + 0.0045},${state.lng + 0.0058});out body;>;out skel qt;`;
       fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))
-        .then((r) => r.json())
-        .then((data) => {
-          const nodes = new Map();
-          (data.elements || []).forEach((el) => { if (el.type === 'node') nodes.set(el.id, [el.lat, el.lon]); });
-          const mPerLat = 111320;
-          const mPerLng = 111320 * Math.cos(state.lat * Math.PI / 180);
-          const list = [];
+        .then((r) => r.json()).then((data) => {
+          const nodes = new Map(); (data.elements || []).forEach((el) => { if (el.type === 'node') nodes.set(el.id, [el.lat, el.lon]); });
+          const mLat = 111320, mLng = 111320 * Math.cos(state.lat * Math.PI / 180), list = [];
           (data.elements || []).forEach((el) => {
             if (el.type !== 'way' || !el.nodes || el.nodes.length < 3) return;
-            const tags = el.tags || {};
-            let h = parseFloat(tags.height);
-            if (!h || isNaN(h)) {
-              const lv = parseFloat(tags['building:levels']);
-              h = (!isNaN(lv) && lv > 0) ? lv * 3.3 : 10.0;
-            }
+            const tags = el.tags || {}; let h = parseFloat(tags.height);
+            if (!h || isNaN(h)) { const lv = parseFloat(tags['building:levels']); h = (!isNaN(lv) && lv > 0) ? lv * 3.3 : 10.0; }
             h = Math.max(3.5, Math.min(180, h));
-            const poly = [];
-            let sx = 0, sz = 0;
-            for (const nid of el.nodes) {
-              const pt = nodes.get(nid);
-              if (!pt) continue;
-              const x = (pt[1] - state.lng) * mPerLng; // Este (+)
-              const z = (pt[0] - state.lat) * mPerLat; // Norte (+)
-              poly.push([x, z]); sx += x; sz += z;
-            }
-            if (poly.length >= 3) {
-              list.push({ poly, h, cx: sx / poly.length, cz: sz / poly.length });
-            }
+            const poly = []; let sx = 0, sz = 0;
+            for (const nid of el.nodes) { const pt = nodes.get(nid); if (!pt) continue; const x = (pt[1] - state.lng) * mLng, z = (pt[0] - state.lat) * mLat; poly.push([x, z]); sx += x; sz += z; }
+            if (poly.length >= 3) list.push({ poly, h, cx: sx / poly.length, cz: sz / poly.length });
           });
-          state.buildings3d = list;
-          state.buildingsLoading = false;
-          showToast(list.length ? `${list.length} edificios 3D cargados` : 'Sin datos de edificios 3D en esta zona');
-          scheduleRender();
-        })
-        .catch(() => {
-          state.buildingsLoading = false;
-          showToast('Sin conexión para edificios 3D (mostrando terreno)');
-          scheduleRender();
-        });
+          state.buildings3d = list; state.buildingsLoading = false;
+          showToast(list.length ? `${list.length} edificios 3D cargados` : 'Sin datos de edificios 3D'); scheduleRender();
+        }).catch(() => { state.buildingsLoading = false; showToast('Sin conexión para edificios 3D'); scheduleRender(); });
     }
 
-    /* --- 4C. PROYECCIÓN 3D + SOL/LUNA A MEDIO SALIR --- */
     function drawHalfRisenBody(x, y, radius, color, glowColor, label, isMoon) {
-      ctx.save();
-      // Halo sobre el horizonte
-      ctx.beginPath(); ctx.rect(0, 0, canvas.clientWidth, y); ctx.clip();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, canvas.clientWidth, y); ctx.clip();
       const grad = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 2.6);
-      grad.addColorStop(0, glowColor);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2); ctx.fill();
-
-      // Disco a medio salir (cortado exactamente por el horizonte y)
-      ctx.beginPath(); ctx.arc(x, y, radius, Math.PI, 0, false); ctx.closePath();
-      ctx.fillStyle = color; ctx.fill();
+      grad.addColorStop(0, glowColor); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, radius, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
       if (isMoon) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillStyle = 'rgba(15,23,42,0.35)';
         ctx.beginPath(); ctx.arc(x - radius * 0.28, y - radius * 0.32, radius * 0.22, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x + radius * 0.25, y - radius * 0.45, radius * 0.16, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-
-      // Etiqueta
-      ctx.save();
-      ctx.font = '700 12px system-ui, sans-serif';
-      const tw = ctx.measureText(label).width + 14;
-      const ly = y - radius - 22;
-      ctx.fillStyle = 'rgba(10, 14, 22, 0.86)';
-      ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+      ctx.save(); ctx.font = `700 ${Math.round(12 * state.fontScale)}px system-ui, sans-serif`;
+      const tw = ctx.measureText(label).width + 14, ly = y - radius - 22;
+      ctx.fillStyle = 'rgba(10,14,22,0.86)'; ctx.strokeStyle = color; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.roundRect(x - tw / 2, ly - 11, tw, 22, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, x, ly + 0.5);
-      ctx.restore();
-    }
-
-    function render3D() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      const fovDeg = 60, focal = (w / 2) / Math.tan((fovDeg / 2) * Math.PI / 180);
-      const yaw = state.yaw3d * Math.PI / 180;
-      const pitch = -state.pitch3d * Math.PI / 180; // mirar ligeramente hacia abajo desde altura cámara
-      const camH = 14 + state.pitch3d * 1.1; // altura cámara en metros
-
-      const horizonY = h / 2 - Math.tan(pitch) * focal;
-
-      // Cielo degradado crepuscular
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(10, horizonY));
-      skyGrad.addColorStop(0, '#070b14');
-      skyGrad.addColorStop(0.68, '#132038');
-      skyGrad.addColorStop(1, '#2d3a54');
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, Math.max(0, horizonY));
-
-      // Suelo
-      const groundGrad = ctx.createLinearGradient(0, Math.max(0, horizonY), 0, h);
-      groundGrad.addColorStop(0, '#141c28');
-      groundGrad.addColorStop(1, '#090d14');
-      ctx.fillStyle = groundGrad;
-      ctx.fillRect(0, Math.max(0, horizonY), w, h - Math.max(0, horizonY));
-
-      // Función de proyección 3D (x=Este, y=Altura, z=Norte)
-      const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
-      const sinP = Math.sin(pitch), cosP = Math.cos(pitch);
-      const project = (wx, wy, wz) => {
-        const rx = wx * cosY - wz * sinY;
-        const rz = wx * sinY + wz * cosY;
-        const dy = wy - camH;
-        const cy = dy * cosP - rz * sinP;
-        const cz = dy * sinP + rz * cosP;
-        if (cz < 1.2) return null;
-        return { x: w / 2 + (rx / cz) * focal, y: h / 2 - (cy / cz) * focal, z: cz };
-      };
-
-      // Cuadrícula de suelo en perspectiva (cada 50m hasta 600m)
-      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
-      for (let d = -500; d <= 500; d += 50) {
-        const a = project(d, 0, -500), b = project(d, 0, 500);
-        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-        const c = project(-500, 0, d), e = project(500, 0, d);
-        if (c && e) { ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(e.x, e.y); ctx.stroke(); }
-      }
-
-      // Línea del horizonte
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.lineTo(w, horizonY); ctx.stroke();
-
-      // Función para proyectar dirección celeste (azimut, elevación)
-      const projectSky = (azDeg, elevDeg) => {
-        const azR = azDeg * Math.PI / 180, elR = elevDeg * Math.PI / 180;
-        const wx = Math.cos(elR) * Math.sin(azR) * 4000;
-        const wy = camH + Math.sin(elR) * 4000;
-        const wz = Math.cos(elR) * Math.cos(azR) * 4000;
-        return project(wx, wy, wz);
-      };
-
-      // Sol y Luna a medio salir en el horizonte (detrás de los edificios 3D)
-      const fmt = (d) => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-      if (state.showSun && state.astro.sunRise) {
-        const p = projectSky(state.astro.sunRise.deg, 0);
-        if (p) drawHalfRisenBody(p.x, horizonY, 26, '#ffb300', 'rgba(255,179,0,0.55)', `☀ ${fmt(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°`, false);
-        drawSkyArc(state.astro.sunArc, projectSky, '#ffb300');
-      }
-      if (state.showMoon && state.astro.moonRise) {
-        const p = projectSky(state.astro.moonRise.deg, 0);
-        if (p) drawHalfRisenBody(p.x, horizonY, 22, '#38bdf8', 'rgba(56,189,248,0.50)', `☾ ${fmt(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°`, true);
-        drawSkyArc(state.astro.moonArc, projectSky, '#38bdf8');
-      }
-
-      // Edificios 3D ordenados de lejos a cerca (algoritmo del pintor)
-      const sorted = state.buildings3d.map((b) => {
-        const rz = b.cx * sinY + b.cz * cosY;
-        const distSq = b.cx * b.cx + b.cz * b.cz;
-        return { b, rz, distSq };
-      }).filter((it) => it.rz > -40 && it.distSq < 550 * 550).sort((a, b) => b.distSq - a.distSq);
-
-      for (const { b } of sorted) {
-        const basePts = [], topPts = [];
-        let ok = true;
-        for (const [bx, bz] of b.poly) {
-          const bp = project(bx, 0, bz), tp = project(bx, b.h, bz);
-          if (!bp || !tp) { ok = false; break; }
-          basePts.push(bp); topPts.push(tp);
-        }
-        if (!ok || basePts.length < 3) continue;
-
-        // Paredes
-        for (let i = 0; i < basePts.length - 1; i++) {
-          const b1 = basePts[i], b2 = basePts[i + 1], t2 = topPts[i + 1], t1 = topPts[i];
-          ctx.beginPath();
-          ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t1.x, t1.y);
-          ctx.closePath();
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(51, 65, 85, 0.88)' : 'rgba(30, 41, 59, 0.90)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.lineWidth = 0.8; ctx.stroke();
-        }
-        // Techo
-        ctx.beginPath();
-        topPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(71, 85, 105, 0.92)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)'; ctx.lineWidth = 0.9; ctx.stroke();
-      }
-
-      // Línea guía sobre el suelo hacia salida del Sol / Luna
-      const drawGroundRay = (deg, color, dashed) => {
-        const rad = deg * Math.PI / 180;
-        const p1 = project(Math.sin(rad) * 8, 0.2, Math.cos(rad) * 8);
-        const p2 = project(Math.sin(rad) * 500, 0.2, Math.cos(rad) * 500);
-        if (!p1 || !p2) return;
-        ctx.save();
-        ctx.strokeStyle = color; ctx.lineWidth = 3;
-        if (dashed) ctx.setLineDash([10, 8]);
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-        ctx.restore();
-      };
-      if (state.showSun && state.astro.sunRise) drawGroundRay(state.astro.sunRise.deg, '#ffb300', false);
-      if (state.showMoon && state.astro.moonRise) drawGroundRay(state.astro.moonRise.deg, '#38bdf8', true);
-
-      drawCompassRibbon(state.yaw3d);
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, ly + 0.5); ctx.restore();
     }
 
     function drawSkyArc(arcPts, projectSkyFn, color) {
       if (!arcPts || arcPts.length < 2) return;
-      ctx.save();
-      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([5, 6]); ctx.globalAlpha = 0.78;
-      ctx.beginPath();
-      let started = false;
-      for (const pt of arcPts) {
-        const p = projectSkyFn(pt.deg, pt.elev);
-        if (!p) continue;
-        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-      for (const pt of arcPts) {
-        if (!pt.dot) continue;
-        const p = projectSkyFn(pt.deg, pt.elev);
-        if (!p) continue;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = color; ctx.fill();
-      }
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([5, 6]); ctx.globalAlpha = 0.78;
+      ctx.beginPath(); let st = false;
+      for (const pt of arcPts) { const p = projectSkyFn(pt.deg, pt.elev); if (!p) continue; if (!st) { ctx.moveTo(p.x, p.y); st = true; } else ctx.lineTo(p.x, p.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      for (const pt of arcPts) { if (!pt.dot) continue; const p = projectSkyFn(pt.deg, pt.elev); if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); } }
       ctx.restore();
     }
 
-    /* --- 4D. RENDER REALIDAD AUMENTADA (CÁMARA + HORIZONTE + SOL/LUNA A MEDIO SALIR) --- */
+    function render3D() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, focal = (w / 2) / Math.tan(30 * Math.PI / 180);
+      const yaw = state.yaw3d * Math.PI / 180, pitch = -state.pitch3d * Math.PI / 180, camH = 14 + state.pitch3d * 1.1;
+      const horizonY = h / 2 - Math.tan(pitch) * focal;
+
+      const sG = ctx.createLinearGradient(0, 0, 0, Math.max(10, horizonY));
+      sG.addColorStop(0, '#070b14'); sG.addColorStop(0.68, '#132038'); sG.addColorStop(1, '#2d3a54');
+      ctx.fillStyle = sG; ctx.fillRect(0, 0, w, Math.max(0, horizonY));
+      const gG = ctx.createLinearGradient(0, Math.max(0, horizonY), 0, h);
+      gG.addColorStop(0, '#141c28'); gG.addColorStop(1, '#090d14');
+      ctx.fillStyle = gG; ctx.fillRect(0, Math.max(0, horizonY), w, h - Math.max(0, horizonY));
+
+      const sinY = Math.sin(yaw), cosY = Math.cos(yaw), sinP = Math.sin(pitch), cosP = Math.cos(pitch);
+      const project = (wx, wy, wz) => {
+        const rx = wx * cosY - wz * sinY, rz = wx * sinY + wz * cosY, dy = wy - camH, cy = dy * cosP - rz * sinP, cz = dy * sinP + rz * cosP;
+        return cz < 1.2 ? null : { x: w / 2 + (rx / cz) * focal, y: h / 2 - (cy / cz) * focal };
+      };
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      for (let d = -500; d <= 500; d += 50) {
+        const a = project(d, 0, -500), b = project(d, 0, 500); if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        const c = project(-500, 0, d), e = project(500, 0, d); if (c && e) { ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(e.x, e.y); ctx.stroke(); }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.lineTo(w, horizonY); ctx.stroke();
+
+      const projectSky = (az, el) => { const ar = az * Math.PI / 180, er = el * Math.PI / 180; return project(Math.cos(er) * Math.sin(ar) * 4000, camH + Math.sin(er) * 4000, Math.cos(er) * Math.cos(ar) * 4000); };
+      const fmt = (d) => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      if (state.showSun && state.astro.sunRise) { const p = projectSky(state.astro.sunRise.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 26, '#ffb300', 'rgba(255,179,0,0.55)', `☀↑ ${fmt(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°`, false); drawSkyArc(state.astro.sunArc, projectSky, '#ffb300'); }
+      if (state.showSun && state.showSets && state.astro.sunSet) { const p = projectSky(state.astro.sunSet.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 24, '#f97316', 'rgba(249,115,22,0.55)', `☀↓ ${fmt(state.astro.sunSet.time)} · ${state.astro.sunSet.deg.toFixed(1)}°`, false); }
+      if (state.showMoon && state.astro.moonRise) { const p = projectSky(state.astro.moonRise.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 22, '#38bdf8', 'rgba(56,189,248,0.50)', `☾↑ ${fmt(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°`, true); drawSkyArc(state.astro.moonArc, projectSky, '#38bdf8'); }
+      if (state.showMoon && state.showSets && state.astro.moonSet) { const p = projectSky(state.astro.moonSet.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 20, '#a78bfa', 'rgba(167,139,250,0.50)', `☾↓ ${fmt(state.astro.moonSet.time)} · ${state.astro.moonSet.deg.toFixed(1)}°`, true); }
+
+      const sorted = state.buildings3d.map((b) => ({ b, rz: b.cx * sinY + b.cz * cosY, d2: b.cx * b.cx + b.cz * b.cz })).filter((it) => it.rz > -40 && it.d2 < 302500).sort((a, b) => b.d2 - a.d2);
+      for (const { b } of sorted) {
+        const bp = [], tp = []; let ok = true;
+        for (const [bx, bz] of b.poly) { const p1 = project(bx, 0, bz), p2 = project(bx, b.h, bz); if (!p1 || !p2) { ok = false; break; } bp.push(p1); tp.push(p2); }
+        if (!ok || bp.length < 3) continue;
+        for (let i = 0; i < bp.length - 1; i++) {
+          ctx.beginPath(); ctx.moveTo(bp[i].x, bp[i].y); ctx.lineTo(bp[i + 1].x, bp[i + 1].y); ctx.lineTo(tp[i + 1].x, tp[i + 1].y); ctx.lineTo(tp[i].x, tp[i].y); ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(51,65,85,0.88)' : 'rgba(30,41,59,0.90)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.lineWidth = 0.8; ctx.stroke();
+        }
+        ctx.beginPath(); tp.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.closePath();
+        ctx.fillStyle = 'rgba(71,85,105,0.92)'; ctx.fill(); ctx.strokeStyle = 'rgba(203,213,225,0.35)'; ctx.lineWidth = 0.9; ctx.stroke();
+      }
+      drawCompassRibbon(state.yaw3d);
+    }
+
     function renderAR() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
+      if (!arStream) { ctx.fillStyle = 'rgba(11,14,20,0.92)'; ctx.fillRect(0, 0, w, h); }
+      const fovH = 62, fovV = fovH * (h / w), heading = ((state.sensor.heading + state.arOffsetDeg) % 360 + 360) % 360;
+      const horizonY = h / 2 + (state.sensor.pitch / fovV) * h;
+      const angleDiff = (t, c) => ((t - c + 540) % 360) - 180;
 
-      // Si no hay vídeo activo (ej. sin cámara en PC), fondo oscuro elegante
-      if (!arStream) {
-        ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
-        ctx.fillRect(0, 0, w, h);
-      }
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-state.sensor.roll * Math.PI / 180); ctx.translate(-w / 2, -h / 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.6; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(-w * 0.2, horizonY); ctx.lineTo(w * 1.2, horizonY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = `600 ${Math.round(11 * state.fontScale)}px system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillText('HORIZONTE 0°', 16, horizonY - 6);
 
-      const fovH = 62, fovV = fovH * (h / w);
-      const heading = ((state.sensor.heading + state.arOffsetDeg) % 360 + 360) % 360;
-      const pitch = state.sensor.pitch; // 0 = horizonte, + = arriba
-      const rollRad = state.sensor.roll * Math.PI / 180;
-
-      const angleDiff = (target, current) => ((target - current + 540) % 360) - 180;
-      const horizonY = h / 2 + (pitch / fovV) * h;
-
-      ctx.save();
-      ctx.translate(w / 2, h / 2);
-      ctx.rotate(-rollRad);
-      ctx.translate(-w / 2, -h / 2);
-
-      // Línea del horizonte real
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath(); ctx.moveTo(-w * 0.2, horizonY); ctx.lineTo(w * 1.2, horizonY); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Etiqueta horizonte
-      ctx.font = '600 11px system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.fillText('HORIZONTE 0°', 16, horizonY - 6);
-
-      const projectAR = (azDeg, elevDeg) => {
-        const dx = angleDiff(azDeg, heading);
-        if (Math.abs(dx) > fovH * 0.75) return null;
-        return {
-          x: w / 2 + (dx / fovH) * w,
-          y: horizonY - (elevDeg / fovV) * h
-        };
-      };
-
+      const projectAR = (az, el) => { const dx = angleDiff(az, heading); return Math.abs(dx) > fovH * 0.78 ? null : { x: w / 2 + (dx / fovH) * w, y: horizonY - (el / fovV) * h }; };
       const fmt = (d) => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 
-      if (state.showSun && state.astro.sunRise) {
-        const p = projectAR(state.astro.sunRise.deg, 0);
-        if (p) {
-          drawHalfRisenBody(p.x, horizonY, 28, '#ffb300', 'rgba(255,179,0,0.65)', `☀ ${fmt(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°`, false);
-        }
-        drawSkyArc(state.astro.sunArc, projectAR, '#ffb300');
-      }
-
-      if (state.showMoon && state.astro.moonRise) {
-        const p = projectAR(state.astro.moonRise.deg, 0);
-        if (p) {
-          drawHalfRisenBody(p.x, horizonY, 24, '#38bdf8', 'rgba(56,189,248,0.60)', `☾ ${fmt(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°`, true);
-        }
-        drawSkyArc(state.astro.moonArc, projectAR, '#38bdf8');
-      }
-
+      if (state.showSun && state.astro.sunRise) { const p = projectAR(state.astro.sunRise.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 28, '#ffb300', 'rgba(255,179,0,0.65)', `☀↑ ${fmt(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°`, false); drawSkyArc(state.astro.sunArc, projectAR, '#ffb300'); }
+      if (state.showSun && state.showSets && state.astro.sunSet) { const p = projectAR(state.astro.sunSet.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 26, '#f97316', 'rgba(249,115,22,0.62)', `☀↓ ${fmt(state.astro.sunSet.time)} · ${state.astro.sunSet.deg.toFixed(1)}°`, false); }
+      if (state.showMoon && state.astro.moonRise) { const p = projectAR(state.astro.moonRise.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 24, '#38bdf8', 'rgba(56,189,248,0.60)', `☾↑ ${fmt(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°`, true); drawSkyArc(state.astro.moonArc, projectAR, '#38bdf8'); }
+      if (state.showMoon && state.showSets && state.astro.moonSet) { const p = projectAR(state.astro.moonSet.deg, 0); if (p) drawHalfRisenBody(p.x, horizonY, 22, '#a78bfa', 'rgba(167,139,250,0.58)', `☾↓ ${fmt(state.astro.moonSet.time)} · ${state.astro.moonSet.deg.toFixed(1)}°`, true); }
       ctx.restore();
 
-      // Indicadores laterales si la salida del Sol está fuera de pantalla
       if (state.showSun && state.astro.sunRise) {
         const dSun = angleDiff(state.astro.sunRise.deg, heading);
         if (Math.abs(dSun) > fovH * 0.48) {
-          const isRight = dSun > 0;
-          ctx.save();
-          ctx.fillStyle = 'rgba(11,14,20,0.84)'; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 1.5;
-          const bx = isRight ? w - 66 : 66, by = h / 2;
+          const isR = dSun > 0, bx = isR ? w - 66 : 66, by = h / 2;
+          ctx.save(); ctx.fillStyle = 'rgba(11,14,20,0.84)'; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(bx - 50, by - 16, 100, 32, 10); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ffb300'; ctx.font = '700 12px system-ui, sans-serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(isRight ? `☀ ${Math.round(dSun)}° ▶` : `◀ ${Math.round(-dSun)}° ☀`, bx, by);
-          ctx.restore();
+          ctx.fillStyle = '#ffb300'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(isR ? `☀ ${Math.round(dSun)}° ▶` : `◀ ${Math.round(-dSun)}° ☀`, bx, by); ctx.restore();
         }
       }
-
-      // Retícula central de cámara
       ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(w / 2 - 14, h / 2); ctx.lineTo(w / 2 + 14, h / 2);
-      ctx.moveTo(w / 2, h / 2 - 14); ctx.lineTo(w / 2, h / 2 + 14);
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(w / 2 - 14, h / 2); ctx.lineTo(w / 2 + 14, h / 2); ctx.moveTo(w / 2, h / 2 - 14); ctx.lineTo(w / 2, h / 2 + 14); ctx.stroke();
       drawCompassRibbon(heading);
     }
 
     function drawCompassRibbon(headingDeg) {
-      const w = canvas.clientWidth;
-      const y = 26;
-      const dirs = [
-        [0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'],
-        [180, 'S'], [225, 'SO'], [270, 'O'], [315, 'NO']
-      ];
-      ctx.save();
-      ctx.fillStyle = 'rgba(10, 14, 22, 0.72)';
-      ctx.beginPath(); ctx.roundRect(w / 2 - 96, y - 14, 192, 28, 10); ctx.fill();
+      const w = canvas.clientWidth, y = 26, dirs = [[0,'N'],[45,'NE'],[90,'E'],[135,'SE'],[180,'S'],[225,'SO'],[270,'O'],[315,'NO']];
+      ctx.save(); ctx.fillStyle = 'rgba(10,14,22,0.72)'; ctx.beginPath(); ctx.roundRect(w / 2 - 96, y - 14, 192, 28, 10); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
-
       ctx.beginPath(); ctx.rect(w / 2 - 92, y - 13, 184, 26); ctx.clip();
-      ctx.font = '700 11.5px system-ui, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const [deg, lbl] of dirs) {
-        const diff = ((deg - headingDeg + 540) % 360) - 180;
-        if (Math.abs(diff) < 55) {
-          const px = w / 2 + diff * 2.1;
-          ctx.fillStyle = lbl === 'N' ? '#f87171' : '#e2e8f0';
-          ctx.fillText(lbl, px, y);
-        }
-      }
+      ctx.font = '700 11.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [deg, lbl] of dirs) { const diff = ((deg - headingDeg + 540) % 360) - 180; if (Math.abs(diff) < 55) { ctx.fillStyle = lbl === 'N' ? '#f87171' : '#e2e8f0'; ctx.fillText(lbl, w / 2 + diff * 2.1, y); } }
       ctx.restore();
-
-      ctx.save();
-      ctx.font = '700 11px system-ui, sans-serif';
-      ctx.fillStyle = '#a5b4fc'; ctx.textAlign = 'center';
-      ctx.fillText(`${Math.round(headingDeg)}°`, w / 2, y + 23);
-      ctx.restore();
+      ctx.save(); ctx.font = '700 11px system-ui, sans-serif'; ctx.fillStyle = '#a5b4fc'; ctx.textAlign = 'center'; ctx.fillText(`${Math.round(headingDeg)}°`, w / 2, y + 23); ctx.restore();
     }
 
-    /* =========================================================================
-       5. CÁMARA Y SENSORES AR (ANTI-BLOQUEO)
-       ========================================================================= */
     function startARCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Cámara no disponible en este navegador');
-        return;
-      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Cámara no disponible'); return; }
       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-        .then((stream) => {
-          arStream = stream;
-          arVideo.srcObject = stream;
-          arVideo.classList.add('active');
-          scheduleRender();
-        })
-        .catch(() => showToast('Permiso de cámara denegado (modo visor AR)'));
+        .then((s) => { arStream = s; arVideo.srcObject = s; arVideo.classList.add('active'); scheduleRender(); })
+        .catch(() => showToast('Permiso de cámara denegado'));
     }
-
-    function stopARCamera() {
-      if (arStream) {
-        arStream.getTracks().forEach((t) => t.stop());
-        arStream = null;
-      }
-      arVideo.srcObject = null;
-      arVideo.classList.remove('active');
-    }
-
+    function stopARCamera() { if (arStream) { arStream.getTracks().forEach((t) => t.stop()); arStream = null; } arVideo.srcObject = null; arVideo.classList.remove('active'); }
     function handleOrientation(e) {
-      let heading = null;
-      if (typeof e.webkitCompassHeading === 'number') {
-        heading = e.webkitCompassHeading;
-        const acc = e.webkitCompassAccuracy;
-        state.sensor.accuracy = (acc > 0 && acc <= 15) ? 'high' : (acc > 0 && acc <= 30) ? 'med' : 'low';
-      } else if (typeof e.alpha === 'number') {
-        heading = (360 - e.alpha) % 360;
-        state.sensor.accuracy = e.absolute ? 'high' : 'med';
-      }
-      if (heading !== null) state.sensor.heading = heading;
-      if (typeof e.beta === 'number') state.sensor.pitch = Math.max(-70, Math.min(70, e.beta - 90));
+      let h = null;
+      if (typeof e.webkitCompassHeading === 'number') { h = e.webkitCompassHeading; const a = e.webkitCompassAccuracy; state.sensor.accuracy = (a > 0 && a <= 15) ? 'high' : (a > 0 && a <= 30) ? 'med' : 'low'; }
+      else if (typeof e.alpha === 'number') { h = (360 - e.alpha) % 360; state.sensor.accuracy = e.absolute ? 'high' : 'med'; }
+      if (h !== null) state.sensor.heading = h;
+      if (typeof e.beta === 'number') state.sensor.pitch = Math.max(-85, Math.min(85, e.beta - 90));
       if (typeof e.gamma === 'number') state.sensor.roll = Math.max(-45, Math.min(45, e.gamma));
-      state.sensor.active = true;
-      updateCalibrationUI();
-      if (state.mode === 'ar') scheduleRender();
+      state.sensor.active = true; updateCalibrationUI(); if (state.mode === 'ar') scheduleRender();
     }
-
     function enableSensors() {
       try {
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          DeviceOrientationEvent.requestPermission().then((res) => {
-            if (res === 'granted') {
-              window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-              window.addEventListener('deviceorientation', handleOrientation, true);
-              showToast('Sensores activados');
-            }
-          }).catch(() => {});
-        } else {
-          window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-          window.addEventListener('deviceorientation', handleOrientation, true);
-        }
+          DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') { window.addEventListener('deviceorientationabsolute', handleOrientation, true); window.addEventListener('deviceorientation', handleOrientation, true); showToast('Sensores activados'); } }).catch(() => {});
+        } else { window.addEventListener('deviceorientationabsolute', handleOrientation, true); window.addEventListener('deviceorientation', handleOrientation, true); }
       } catch {}
     }
-
     function updateCalibrationUI() {
-      const dot = document.getElementById('cal-dot');
-      const status = document.getElementById('cal-status-text');
-      const tel = document.getElementById('cal-telemetry');
-      const bubble = document.getElementById('level-bubble');
+      const dot = document.getElementById('cal-dot'), status = document.getElementById('cal-status-text'), bubble = document.getElementById('level-bubble');
       dot.classList.remove('med', 'high');
-      if (state.sensor.accuracy === 'high') {
-        dot.classList.add('high');
-        status.textContent = 'Precisión: ALTA (calibrado)';
-        status.style.color = '#34d399';
-      } else if (state.sensor.accuracy === 'med') {
-        dot.classList.add('med');
-        status.textContent = 'Precisión: MEDIA (recomendado hacer un 8)';
-        status.style.color = '#fbbf24';
-      } else {
-        status.textContent = 'Precisión: BAJA (calibrar brújula y nivel)';
-        status.style.color = '#f87171';
-      }
+      if (state.sensor.accuracy === 'high') { dot.classList.add('high'); status.textContent = 'Precisión: ALTA (calibrado)'; status.style.color = '#34d399'; }
+      else if (state.sensor.accuracy === 'med') { dot.classList.add('med'); status.textContent = 'Precisión: MEDIA (haz un 8 en el aire)'; status.style.color = '#fbbf24'; }
+      else { status.textContent = 'Precisión: BAJA (calibrar brújula)'; status.style.color = '#f87171'; }
       const hdg = ((state.sensor.heading + state.arOffsetDeg) % 360 + 360) % 360;
-      tel.textContent = `Rumbo: ${hdg.toFixed(1)}° · Elevación: ${state.sensor.pitch.toFixed(1)}° · Alabeo: ${state.sensor.roll.toFixed(1)}°`;
-      const bx = 50 + Math.max(-36, Math.min(36, state.sensor.roll * 1.2));
-      const by = 50 + Math.max(-36, Math.min(36, state.sensor.pitch * 1.2));
-      bubble.style.left = bx + '%';
-      bubble.style.top = by + '%';
+      document.getElementById('tel-hdg').textContent = `${hdg.toFixed(1)}°`;
+      document.getElementById('tel-pitch').textContent = `${state.sensor.pitch.toFixed(1)}°`;
+      document.getElementById('tel-roll').textContent = `${state.sensor.roll.toFixed(1)}°`;
+      bubble.style.left = (50 + Math.max(-36, Math.min(36, state.sensor.roll * 1.1))) + '%';
+      bubble.style.top = (50 + Math.max(-36, Math.min(36, state.sensor.pitch * 1.1))) + '%';
     }
-
     function setViewMode(mode) {
       if (state.mode === 'ar' && mode !== 'ar') stopARCamera();
       state.mode = mode;
       document.getElementById('btn-calibrate').classList.toggle('hidden', mode !== 'ar');
-      document.getElementById('btn-zoom-in').classList.toggle('hidden', mode === 'ar');
-      document.getElementById('btn-zoom-out').classList.toggle('hidden', mode === 'ar');
+      document.getElementById('layers-wrap').style.display = mode === '2d' ? 'block' : 'none';
       document.querySelectorAll('#mode-menu [data-mode]').forEach((b) => b.classList.toggle('selected', b.dataset.mode === mode));
-      if (mode === '3d') {
-        if (state.astro.sunRise) state.yaw3d = state.astro.sunRise.deg;
-        loadBuildings3D(false);
-      } else if (mode === 'ar') {
-        enableSensors();
-        startARCamera();
-      }
+      updateNorthBtn();
+      if (mode === '3d') { if (state.astro.sunRise) state.yaw3d = state.astro.sunRise.deg; loadBuildings3D(false); }
+      else if (mode === 'ar') { enableSensors(); startARCamera(); }
       scheduleRender();
     }
+    function updateNorthBtn() { document.getElementById('btn-north').classList.toggle('hidden', !(state.mode === '2d' && Math.abs(((state.mapRotationDeg + 180) % 360) - 180) > 1.5)); }
 
-    /* =========================================================================
-       6. INTERACCIÓN TÁCTIL / RATÓN EN CANVAS (2D, 3D Y AR)
-       ========================================================================= */
     const activePointers = new Map();
-    let dragStart = null, didMove = false, lastPinchDist = 0;
-
+    let dragStart = null, didMove = false, lastPinchDist = 0, lastPinchAngle = null, isRightRotate = false;
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvas.setPointerCapture(e.pointerId); activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size === 1) {
-        dragStart = {
-          x: e.clientX, y: e.clientY,
-          centerLat: state.centerLat, centerLng: state.centerLng,
-          yaw3d: state.yaw3d, pitch3d: state.pitch3d,
-          arHeading: state.sensor.heading
-        };
-        didMove = false;
-        canvas.classList.add('dragging');
+        isRightRotate = (e.button === 2 && state.mode === '2d');
+        dragStart = { x: e.clientX, y: e.clientY, centerLat: state.centerLat, centerLng: state.centerLng, mapRot: state.mapRotationDeg, yaw3d: state.yaw3d, pitch3d: state.pitch3d, arHeading: state.sensor.heading };
+        didMove = false; canvas.classList.add('dragging');
       } else if (activePointers.size === 2) {
         const pts = Array.from(activePointers.values());
         lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        lastPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * 180 / Math.PI;
         didMove = true;
       }
     });
-
     canvas.addEventListener('pointermove', (e) => {
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
       if (activePointers.size === 1 && dragStart) {
         const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
-        if (Math.hypot(dx, dy) > 6) didMove = true;
-        if (!didMove) return;
-
+        if (Math.hypot(dx, dy) > 6) didMove = true; if (!didMove) return;
         if (state.mode === '2d') {
-          const startW = latLngToWorld(dragStart.centerLat, dragStart.centerLng, state.zoom);
-          const next = worldToLatLng(startW.x - dx, startW.y - dy, state.zoom);
-          state.centerLat = next.lat; state.centerLng = next.lng;
+          if (isRightRotate) { state.mapRotationDeg = ((dragStart.mapRot + dx * 0.45) % 360 + 360) % 360; updateNorthBtn(); }
+          else {
+            const r = state.mapRotationDeg * Math.PI / 180, sW = latLngToWorld(dragStart.centerLat, dragStart.centerLng, state.zoom);
+            const n = worldToLatLng(sW.x - (dx * Math.cos(r) - dy * Math.sin(r)), sW.y - (dx * Math.sin(r) + dy * Math.cos(r)), state.zoom);
+            state.centerLat = n.lat; state.centerLng = n.lng;
+          }
           scheduleRender();
         } else if (state.mode === '3d') {
           state.yaw3d = (dragStart.yaw3d - dx * 0.28 + 360) % 360;
@@ -1506,121 +863,70 @@
           document.getElementById('opt-pitch3d-val').textContent = `${Math.round(state.pitch3d)}°`;
           scheduleRender();
         } else if (state.mode === 'ar' && !state.sensor.active) {
-          // Permite rotar manualmente si el dispositivo no tiene sensores (ej. PC)
-          state.sensor.heading = (dragStart.arHeading - dx * 0.25 + 360) % 360;
-          scheduleRender();
+          state.sensor.heading = (dragStart.arHeading - dx * 0.25 + 360) % 360; scheduleRender();
         }
       } else if (activePointers.size === 2 && state.mode === '2d') {
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * 180 / Math.PI;
         if (lastPinchDist > 0 && dist > 0) {
-          const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
-          const before = screenToLatLng(midX, midY);
+          const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2, before = screenToLatLng(mx, my);
           state.zoom = Math.max(3, Math.min(20, state.zoom + Math.log2(dist / lastPinchDist)));
-          const afterW = latLngToWorld(before.lat, before.lng, state.zoom);
-          const nc = worldToLatLng(afterW.x - (midX - canvas.clientWidth / 2), afterW.y - (midY - canvas.clientHeight / 2), state.zoom);
-          state.centerLat = nc.lat; state.centerLng = nc.lng;
-          scheduleRender();
+          if (lastPinchAngle !== null) {
+            let da = angle - lastPinchAngle; if (da > 180) da -= 360; if (da < -180) da += 360;
+            state.mapRotationDeg = ((state.mapRotationDeg - da) % 360 + 360) % 360; updateNorthBtn();
+          }
+          const aW = latLngToWorld(before.lat, before.lng, state.zoom), r = state.mapRotationDeg * Math.PI / 180;
+          const sx = mx - canvas.clientWidth / 2, sy = my - canvas.clientHeight / 2;
+          const nc = worldToLatLng(aW.x - (sx * Math.cos(r) - sy * Math.sin(r)), aW.y - (sx * Math.sin(r) + sy * Math.cos(r)), state.zoom);
+          state.centerLat = nc.lat; state.centerLng = nc.lng; scheduleRender();
         }
-        lastPinchDist = dist;
+        lastPinchDist = dist; lastPinchAngle = angle;
       }
     });
-
     function endPointer(e) {
-      const wasSingle = activePointers.size === 1;
-      activePointers.delete(e.pointerId);
-      if (activePointers.size < 2) lastPinchDist = 0;
+      const wasS = activePointers.size === 1; activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) { lastPinchDist = 0; lastPinchAngle = null; }
       if (activePointers.size === 0) {
         canvas.classList.remove('dragging');
-        if (wasSingle && !didMove) {
-          closeAllPopovers();
-          if (state.mode === '2d' && !state.locked) {
-            const pos = screenToLatLng(e.clientX, e.clientY);
-            setOrigin(pos.lat, pos.lng, false);
-          }
-        } else if (didMove) {
-          saveSettings();
-        }
-        dragStart = null;
+        if (wasS && !didMove && !isRightRotate) { closeAllPopovers(); if (state.mode === '2d' && !state.locked) { const p = screenToLatLng(e.clientX, e.clientY); setOrigin(p.lat, p.lng, false); } }
+        else if (didMove) saveSettings();
+        dragStart = null; isRightRotate = false;
       }
     }
-    canvas.addEventListener('pointerup', endPointer);
-    canvas.addEventListener('pointercancel', endPointer);
-
+    canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
     canvas.addEventListener('wheel', (e) => {
-      if (state.mode !== '2d') return;
-      e.preventDefault();
+      if (state.mode !== '2d') return; e.preventDefault();
       const before = screenToLatLng(e.clientX, e.clientY);
       state.zoom = Math.max(3, Math.min(20, state.zoom + (e.deltaY < 0 ? 0.55 : -0.55)));
-      const afterW = latLngToWorld(before.lat, before.lng, state.zoom);
-      const nc = worldToLatLng(afterW.x - (e.clientX - canvas.clientWidth / 2), afterW.y - (e.clientY - canvas.clientHeight / 2), state.zoom);
-      state.centerLat = nc.lat; state.centerLng = nc.lng;
-      saveSettings(); scheduleRender();
+      const aW = latLngToWorld(before.lat, before.lng, state.zoom), r = state.mapRotationDeg * Math.PI / 180;
+      const sx = e.clientX - canvas.clientWidth / 2, sy = e.clientY - canvas.clientHeight / 2;
+      const nc = worldToLatLng(aW.x - (sx * Math.cos(r) - sy * Math.sin(r)), aW.y - (sx * Math.sin(r) + sy * Math.cos(r)), state.zoom);
+      state.centerLat = nc.lat; state.centerLng = nc.lng; saveSettings(); scheduleRender();
     }, { passive: false });
 
-    /* =========================================================================
-       7. CÁLCULO ASTRONÓMICO Y ACTUALIZACIÓN HUD
-       ========================================================================= */
     const fmtTime = (d) => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
-
-    function buildArc(startTime, getPosFn) {
-      if (!startTime) return [];
-      const pts = [];
-      for (let m = 0; m <= 90; m += 10) {
-        const t = new Date(startTime.valueOf() + m * 60000);
-        const pos = getPosFn(t, state.lat, state.lng);
-        pts.push({
-          deg: Astro.toCompassDeg(pos.azimuth),
-          elev: Math.max(0, Astro.toElevDeg(pos.altitude)),
-          dot: m > 0 && m % 30 === 0
-        });
-      }
-      return pts;
-    }
-
+    function buildArc(st, fn) { if (!st) return []; const pts = []; for (let m = 0; m <= 90; m += 10) { const p = fn(new Date(st.valueOf() + m * 60000), state.lat, state.lng); pts.push({ deg: Astro.toCompassDeg(p.azimuth), elev: Math.max(0, Astro.toElevDeg(p.altitude)), dot: m > 0 && m % 30 === 0 }); } return pts; }
     function recomputeAstro() {
-      const d = getStateDate();
-      const st = Astro.getSunTimes(d, state.lat, state.lng);
-      const mt = Astro.getMoonTimes(d, state.lat, state.lng);
-
+      const d = getStateDate(), st = Astro.getSunTimes(d, state.lat, state.lng), mt = Astro.getMoonTimes(d, state.lat, state.lng);
       state.astro.sunRise = st.sunrise ? { time: st.sunrise, deg: Astro.toCompassDeg(Astro.getSunPosition(st.sunrise, state.lat, state.lng).azimuth) } : null;
       state.astro.sunSet = st.sunset ? { time: st.sunset, deg: Astro.toCompassDeg(Astro.getSunPosition(st.sunset, state.lat, state.lng).azimuth) } : null;
       state.astro.moonRise = mt.rise ? { time: mt.rise, deg: Astro.toCompassDeg(Astro.getMoonPosition(mt.rise, state.lat, state.lng).azimuth) } : null;
       state.astro.moonSet = mt.set ? { time: mt.set, deg: Astro.toCompassDeg(Astro.getMoonPosition(mt.set, state.lat, state.lng).azimuth) } : null;
-      state.astro.goldenMorning = st.goldenMorningEnd;
       state.astro.moonIllum = Astro.getMoonIllumination(d);
-      state.astro.sunArc = buildArc(st.sunrise, Astro.getSunPosition);
-      state.astro.moonArc = buildArc(mt.rise, Astro.getMoonPosition);
-
-      document.getElementById('hud-sun-val').textContent = state.astro.sunRise
-        ? `${fmtTime(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°` : '--:-- · ---°';
-      document.getElementById('hud-sunset-val').textContent = state.astro.sunSet
-        ? `${fmtTime(state.astro.sunSet.time)} · ${state.astro.sunSet.deg.toFixed(1)}°` : '--:-- · ---°';
-      document.getElementById('hud-moon-val').textContent = state.astro.moonRise
-        ? `${fmtTime(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°` : '--:-- · ---°';
-      document.getElementById('hud-moonset-val').textContent = state.astro.moonSet
-        ? `${fmtTime(state.astro.moonSet.time)} · ${state.astro.moonSet.deg.toFixed(1)}°` : '--:-- · ---°';
+      state.astro.sunArc = buildArc(st.sunrise, Astro.getSunPosition); state.astro.moonArc = buildArc(mt.rise, Astro.getMoonPosition);
+      document.getElementById('hud-sun-val').textContent = state.astro.sunRise ? `${fmtTime(state.astro.sunRise.time)} · ${state.astro.sunRise.deg.toFixed(1)}°` : '--:-- · ---°';
+      document.getElementById('hud-sunset-val').textContent = state.astro.sunSet ? `${fmtTime(state.astro.sunSet.time)} · ${state.astro.sunSet.deg.toFixed(1)}°` : '--:-- · ---°';
+      document.getElementById('hud-moon-val').textContent = state.astro.moonRise ? `${fmtTime(state.astro.moonRise.time)} · ${state.astro.moonRise.deg.toFixed(1)}°` : '--:-- · ---°';
+      document.getElementById('hud-moonset-val').textContent = state.astro.moonSet ? `${fmtTime(state.astro.moonSet.time)} · ${state.astro.moonSet.deg.toFixed(1)}°` : '--:-- · ---°';
       document.getElementById('hud-meta-val').textContent = `Dorada hasta ${fmtTime(st.goldenMorningEnd)} · Luna ${state.astro.moonIllum}%`;
-
       scheduleRender();
     }
-
-    function setOrigin(lat, lng, pan = false) {
-      state.lat = lat; state.lng = lng;
-      if (pan) { state.centerLat = lat; state.centerLng = lng; state.zoom = Math.max(state.zoom, 16); }
-      saveSettings();
-      recomputeAstro();
-      if (state.mode === '3d') loadBuildings3D(false);
-    }
-
-    function closeAllPopovers() {
-      document.getElementById('layers-menu').classList.remove('open');
-      document.getElementById('mode-menu').classList.remove('open');
-      document.getElementById('date-popover').classList.remove('open');
-      document.getElementById('options-popover').classList.remove('open');
-    }
-
+    function setOrigin(lat, lng, pan = false) { state.lat = lat; state.lng = lng; if (pan) { state.centerLat = lat; state.centerLng = lng; state.zoom = Math.max(state.zoom, 16); } saveSettings(); recomputeAstro(); if (state.mode === '3d') loadBuildings3D(false); }
+    function closeAllPopovers() { ['layers-menu','mode-menu','date-popover','options-popover'].forEach((id) => document.getElementById(id).classList.remove('open')); }
+    function applyFontScale() { document.documentElement.style.setProperty('--fs', String(state.fontScale)); document.getElementById('opt-font-val').textContent = `${Math.round(state.fontScale * 100)}%`; }
     function syncUIControls() {
+      applyFontScale(); updateNorthBtn();
       document.getElementById('date-input').value = state.dateStr;
       document.getElementById('btn-sun').classList.toggle('active-sun', state.showSun);
       document.getElementById('btn-moon').classList.toggle('active-moon', state.showMoon);
@@ -1636,311 +942,139 @@
       document.getElementById('opt-pitch3d-val').textContent = `${Math.round(state.pitch3d)}°`;
       document.querySelectorAll('#fov-chips [data-fov]').forEach((c) => c.classList.toggle('selected', Number(c.dataset.fov) === state.fovFocalMm));
       document.getElementById('btn-lock').classList.toggle('active-lock', state.locked);
-      document.getElementById('icon-lock').innerHTML = state.locked
-        ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
-        : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
+      document.getElementById('icon-lock').innerHTML = state.locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
       document.querySelectorAll('#layers-menu [data-layer]').forEach((b) => b.classList.toggle('selected', b.dataset.layer === state.layer));
     }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.add('visible');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visible'), 2400);
-    }
-
-    /* =========================================================================
-       8. PUNTOS GUARDADOS, BACKUP, PWA Y TOOLTIPS
-       ========================================================================= */
+    function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('visible'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('visible'), 2400); }
     function renderSpotsList() {
-      const container = document.getElementById('spot-list');
-      if (!state.spots.length) {
-        container.innerHTML = '<div style="font-size:13px;color:#94a3b8;padding:6px 2px;">Sin puntos guardados todavía.</div>';
-        return;
-      }
-      container.innerHTML = '';
+      const c = document.getElementById('spot-list');
+      if (!state.spots.length) { c.innerHTML = '<div style="color:#94a3b8;padding:6px 2px;">Sin puntos guardados todavía.</div>'; return; }
+      c.innerHTML = '';
       state.spots.forEach((spot) => {
         const row = document.createElement('div'); row.className = 'spot-item';
         const info = document.createElement('div'); info.className = 'spot-info';
         info.innerHTML = `<div class="spot-name"></div><div class="spot-coords">${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}</div>`;
         info.querySelector('.spot-name').textContent = spot.name;
-        info.addEventListener('click', () => {
-          setOrigin(spot.lat, spot.lng, true);
-          document.getElementById('modal-spots').classList.remove('open');
-          showToast(`Punto cargado: ${spot.name}`);
-        });
-        const del = document.createElement('button');
-        del.className = 'btn-action danger'; del.style.padding = '6px 9px'; del.textContent = '✕';
-        del.addEventListener('click', () => {
-          state.spots = state.spots.filter((s) => s.id !== spot.id);
-          dbDeleteSpot(spot.id); renderSpotsList();
-        });
-        row.appendChild(info); row.appendChild(del); container.appendChild(row);
+        info.addEventListener('click', () => { setOrigin(spot.lat, spot.lng, true); document.getElementById('modal-spots').classList.remove('open'); showToast(`Punto cargado: ${spot.name}`); });
+        const del = document.createElement('button'); del.className = 'btn-action danger'; del.style.padding = '6px 9px'; del.textContent = '✕';
+        del.addEventListener('click', () => { state.spots = state.spots.filter((s) => s.id !== spot.id); dbDeleteSpot(spot.id); renderSpotsList(); });
+        row.appendChild(info); row.appendChild(del); c.appendChild(row);
       });
     }
-
     function exportBackup() {
-      const payload = {
-        app: 'azimut-sol-luna', version: APP_VERSION, exportedAt: new Date().toISOString(),
-        settings: { lat: state.lat, lng: state.lng, zoom: state.zoom, layer: state.layer, showSun: state.showSun, showMoon: state.showMoon, showSets: state.showSets, fovFocalMm: state.fovFocalMm, arOffsetDeg: state.arOffsetDeg },
-        spots: state.spots
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `azimut-copia-${todayStr()}.json`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Copia exportada (.json)');
+      const blob = new Blob([JSON.stringify({ app: 'azimut-sol-luna', version: APP_VERSION, exportedAt: new Date().toISOString(), settings: { lat: state.lat, lng: state.lng, zoom: state.zoom, layer: state.layer, showSun: state.showSun, showMoon: state.showMoon, showSets: state.showSets, fovFocalMm: state.fovFocalMm, arOffsetDeg: state.arOffsetDeg, fontScale: state.fontScale }, spots: state.spots }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `azimut-copia-${todayStr()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000); showToast('Copia exportada (.json)');
     }
-
     function handleImportFile(file) {
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const data = JSON.parse(reader.result);
-          if (!data || data.app !== 'azimut-sol-luna' || !Array.isArray(data.spots)) { showToast('Formato no válido'); return; }
+          const data = JSON.parse(reader.result); if (!data || data.app !== 'azimut-sol-luna' || !Array.isArray(data.spots)) { showToast('Formato no válido'); return; }
           const valid = data.spots.filter((s) => s && typeof s.id === 'string' && typeof s.name === 'string' && typeof s.lat === 'number' && typeof s.lng === 'number');
           if (!confirm(`Se importarán ${valid.length} puntos y se sobrescribirán los actuales. ¿Continuar?`)) return;
           state.spots = valid; dbReplaceAllSpots(valid);
-          if (data.settings && typeof data.settings.lat === 'number') {
-            state.lat = data.settings.lat; state.lng = data.settings.lng;
-            state.centerLat = state.lat; state.centerLng = state.lng;
-            if (typeof data.settings.fovFocalMm === 'number') state.fovFocalMm = data.settings.fovFocalMm;
-            if (typeof data.settings.arOffsetDeg === 'number') state.arOffsetDeg = data.settings.arOffsetDeg;
-            saveSettings();
-          }
-          syncUIControls(); recomputeAstro(); renderSpotsList();
-          showToast('Copia importada correctamente');
+          if (data.settings && typeof data.settings.lat === 'number') { state.lat = data.settings.lat; state.lng = data.settings.lng; state.centerLat = state.lat; state.centerLng = state.lng; if (typeof data.settings.fontScale === 'number') state.fontScale = Math.min(1.4, Math.max(0.8, data.settings.fontScale)); saveSettings(); }
+          syncUIControls(); recomputeAstro(); renderSpotsList(); showToast('Copia importada');
         } catch { showToast('Error al leer JSON'); }
-      };
-      reader.readAsText(file);
+      }; reader.readAsText(file);
     }
 
     let deferredPrompt = null, swRegistration = null;
     const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    function updateInstallButtons() {
-      const show = !!deferredPrompt && !isStandalone();
-      document.getElementById('btn-install').classList.toggle('hidden', !show);
-      document.getElementById('btn-install-modal').classList.toggle('hidden', !show);
-    }
+    function updateInstallButtons() { const s = !!deferredPrompt && !isStandalone(); document.getElementById('btn-install').classList.toggle('hidden', !s); document.getElementById('btn-install-modal').classList.toggle('hidden', !s); }
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; updateInstallButtons(); });
     window.addEventListener('appinstalled', () => { deferredPrompt = null; updateInstallButtons(); showToast('App instalada'); });
-    function triggerInstall() {
-      if (!deferredPrompt) return;
-      const ev = deferredPrompt; deferredPrompt = null; updateInstallButtons(); ev.prompt().catch(() => {});
-    }
-
+    function triggerInstall() { if (!deferredPrompt) return; const ev = deferredPrompt; deferredPrompt = null; updateInstallButtons(); ev.prompt().catch(() => {}); }
     async function refreshSwStatus() {
-      document.getElementById('ver-app').textContent = APP_VERSION;
-      document.getElementById('ver-date').textContent = APP_DATE;
-      const swEl = document.getElementById('ver-sw'), warnEl = document.getElementById('sw-mismatch-warn');
-      warnEl.style.display = 'none';
+      document.getElementById('ver-app').textContent = APP_VERSION; document.getElementById('ver-date').textContent = APP_DATE;
+      const swEl = document.getElementById('ver-sw'), warnEl = document.getElementById('sw-mismatch-warn'); warnEl.style.display = 'none';
       try {
         if (!('caches' in window)) { swEl.textContent = 'no disponible'; return; }
-        const keys = await caches.keys();
-        const active = keys.find((k) => k.startsWith('azimut-sol-luna-')) || keys[0];
+        const keys = await caches.keys(), active = keys.find((k) => k.startsWith('azimut-sol-luna-')) || keys[0];
         swEl.textContent = active || 'sin caché todavía';
-        if (active && active !== EXPECTED_CACHE) {
-          warnEl.textContent = `Aviso: caché activa (${active}) distinta de ${APP_VERSION}. Recarga con conexión.`;
-          warnEl.style.display = 'block';
-        }
-      } catch { swEl.textContent = 'error al consultar'; }
+        if (active && active !== EXPECTED_CACHE) { warnEl.textContent = `Aviso: caché (${active}) distinta de ${APP_VERSION}. Recarga con conexión.`; warnEl.style.display = 'block'; }
+      } catch { swEl.textContent = 'error'; }
     }
-
-    function updateNetworkBadge() {
-      document.getElementById('net-dot').classList.toggle('offline', !navigator.onLine);
-    }
-
     function initTooltips() {
-      const tipEl = document.getElementById('longpress-tooltip');
-      let timer = null, shown = false;
+      const tipEl = document.getElementById('longpress-tooltip'); let timer = null, shown = false;
       const show = (t) => {
-        const txt = t.dataset.tip; if (!txt) return;
-        const r = t.getBoundingClientRect();
-        tipEl.textContent = txt;
+        const txt = t.dataset.tip; if (!txt) return; const r = t.getBoundingClientRect(); tipEl.textContent = txt;
         tipEl.style.left = `${Math.min(Math.max(r.left + r.width / 2, 110), window.innerWidth - 110)}px`;
-        tipEl.style.top = `${r.top > 60 ? r.top : r.bottom + 42}px`;
-        tipEl.classList.add('visible'); shown = true;
+        tipEl.style.top = `${r.top > 60 ? r.top : r.bottom + 42}px`; tipEl.classList.add('visible'); shown = true;
       };
       const hide = () => { clearTimeout(timer); tipEl.classList.remove('visible'); };
-      document.querySelectorAll('[data-tip]').forEach((btn) => {
-        btn.addEventListener('contextmenu', (e) => e.preventDefault());
-        btn.addEventListener('pointerdown', () => { shown = false; clearTimeout(timer); timer = setTimeout(() => show(btn), 450); });
-        btn.addEventListener('pointerup', hide); btn.addEventListener('pointerleave', hide); btn.addEventListener('pointercancel', hide);
-        btn.addEventListener('click', (e) => { if (shown) { e.stopImmediatePropagation(); e.preventDefault(); shown = false; } }, true);
+      document.querySelectorAll('[data-tip]').forEach((el) => {
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+        el.addEventListener('pointerdown', () => { shown = false; clearTimeout(timer); timer = setTimeout(() => show(el), 450); });
+        el.addEventListener('pointerup', hide); el.addEventListener('pointerleave', hide); el.addEventListener('pointercancel', hide);
+        el.addEventListener('click', (e) => { if (shown) { e.stopImmediatePropagation(); e.preventDefault(); shown = false; } }, true);
       });
     }
 
-    /* =========================================================================
-       9. EVENTOS UI
-       ========================================================================= */
     function bindEvents() {
-      const modeMenu = document.getElementById('mode-menu');
-      const layersMenu = document.getElementById('layers-menu');
-      const datePopover = document.getElementById('date-popover');
-      const optionsPopover = document.getElementById('options-popover');
-      const dateInput = document.getElementById('date-input');
-
-      document.getElementById('btn-mode').addEventListener('click', () => {
-        const was = modeMenu.classList.contains('open'); closeAllPopovers();
-        if (!was) modeMenu.classList.add('open');
-      });
-      modeMenu.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
-        modeMenu.classList.remove('open'); setViewMode(b.dataset.mode);
-      }));
-
-      document.getElementById('btn-layers').addEventListener('click', () => {
-        const was = layersMenu.classList.contains('open'); closeAllPopovers();
-        if (!was) layersMenu.classList.add('open');
-      });
-      layersMenu.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => {
-        state.layer = b.dataset.layer; layersMenu.classList.remove('open');
-        syncUIControls(); saveSettings(); scheduleRender();
-      }));
-
-      document.getElementById('btn-gps').addEventListener('click', () => {
-        if (!navigator.geolocation) { showToast('GPS no disponible'); return; }
-        showToast('Obteniendo ubicación...');
-        navigator.geolocation.getCurrentPosition(
-          (p) => { setOrigin(p.coords.latitude, p.coords.longitude, true); showToast('Ubicación actualizada'); },
-          () => showToast('No se pudo obtener GPS'),
-          { enableHighAccuracy: true, timeout: 8000 }
-        );
-      });
-
+      const rightDrawer = document.getElementById('right-drawer'), modeMenu = document.getElementById('mode-menu'), layersMenu = document.getElementById('layers-menu'), datePopover = document.getElementById('date-popover'), optionsPopover = document.getElementById('options-popover'), dateInput = document.getElementById('date-input');
+      document.getElementById('btn-right-toggle').addEventListener('click', function () { const o = rightDrawer.classList.toggle('open'); this.classList.toggle('active-generic', o); if (!o) { modeMenu.classList.remove('open'); layersMenu.classList.remove('open'); } });
+      document.getElementById('btn-mode').addEventListener('click', () => { const w = modeMenu.classList.contains('open'); closeAllPopovers(); if (!w) modeMenu.classList.add('open'); });
+      modeMenu.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { modeMenu.classList.remove('open'); setViewMode(b.dataset.mode); }));
+      document.getElementById('btn-layers').addEventListener('click', () => { const w = layersMenu.classList.contains('open'); closeAllPopovers(); if (!w) layersMenu.classList.add('open'); });
+      layersMenu.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => { state.layer = b.dataset.layer; layersMenu.classList.remove('open'); syncUIControls(); saveSettings(); scheduleRender(); }));
+      document.getElementById('btn-north').addEventListener('click', () => { state.mapRotationDeg = 0; updateNorthBtn(); saveSettings(); scheduleRender(); });
+      document.getElementById('btn-gps').addEventListener('click', () => { if (!navigator.geolocation) { showToast('GPS no disponible'); return; } showToast('Obteniendo ubicación...'); navigator.geolocation.getCurrentPosition((p) => { setOrigin(p.coords.latitude, p.coords.longitude, true); showToast('Ubicación actualizada'); }, () => showToast('No se pudo obtener GPS'), { enableHighAccuracy: true, timeout: 8000 }); });
       document.getElementById('btn-hud').addEventListener('click', () => { state.showHud = !state.showHud; syncUIControls(); saveSettings(); });
-      document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        if (state.mode === '2d') { state.zoom = Math.min(20, state.zoom + 1); saveSettings(); scheduleRender(); }
-        else if (state.mode === '3d') { state.pitch3d = Math.max(4, state.pitch3d - 4); syncUIControls(); scheduleRender(); }
-      });
-      document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        if (state.mode === '2d') { state.zoom = Math.max(3, state.zoom - 1); saveSettings(); scheduleRender(); }
-        else if (state.mode === '3d') { state.pitch3d = Math.min(55, state.pitch3d + 4); syncUIControls(); scheduleRender(); }
-      });
-
       document.getElementById('btn-sun').addEventListener('click', () => { state.showSun = !state.showSun; syncUIControls(); saveSettings(); scheduleRender(); });
       document.getElementById('btn-moon').addEventListener('click', () => { state.showMoon = !state.showMoon; syncUIControls(); saveSettings(); scheduleRender(); });
       document.getElementById('btn-lock').addEventListener('click', () => { state.locked = !state.locked; syncUIControls(); saveSettings(); scheduleRender(); });
-
-      document.getElementById('btn-center').addEventListener('click', () => {
-        if (state.mode === '2d') { state.centerLat = state.lat; state.centerLng = state.lng; saveSettings(); }
-        else if (state.mode === '3d' && state.astro.sunRise) { state.yaw3d = state.astro.sunRise.deg; }
-        else if (state.mode === 'ar' && state.astro.sunRise && !state.sensor.active) { state.sensor.heading = state.astro.sunRise.deg; }
-        scheduleRender();
-      });
-
-      document.getElementById('btn-date').addEventListener('click', () => {
-        const was = datePopover.classList.contains('open'); closeAllPopovers();
-        if (!was) datePopover.classList.add('open');
-      });
-      document.getElementById('btn-options').addEventListener('click', () => {
-        const was = optionsPopover.classList.contains('open'); closeAllPopovers();
-        if (!was) optionsPopover.classList.add('open');
-      });
-
-      document.getElementById('opt-sunset-btn').addEventListener('click', () => {
-        state.showSets = !state.showSets; syncUIControls(); saveSettings(); scheduleRender();
-      });
-      document.querySelectorAll('#fov-chips [data-fov]').forEach((c) => c.addEventListener('click', () => {
-        state.fovFocalMm = Number(c.dataset.fov); syncUIControls(); saveSettings(); scheduleRender();
-      }));
-      document.getElementById('opt-offset').addEventListener('input', (e) => {
-        state.arOffsetDeg = parseFloat(e.target.value) || 0;
-        document.getElementById('opt-offset-val').textContent = `${state.arOffsetDeg.toFixed(1)}°`;
-        saveSettings(); scheduleRender();
-      });
-      document.getElementById('opt-pitch3d').addEventListener('input', (e) => {
-        state.pitch3d = parseFloat(e.target.value) || 18;
-        document.getElementById('opt-pitch3d-val').textContent = `${Math.round(state.pitch3d)}°`;
-        saveSettings(); scheduleRender();
-      });
-      document.getElementById('btn-reload-3d').addEventListener('click', () => {
-        optionsPopover.classList.remove('open');
-        if (state.mode !== '3d') setViewMode('3d');
-        loadBuildings3D(true);
-      });
-      document.getElementById('btn-open-earth').addEventListener('click', () => {
-        const hdg = state.astro.sunRise ? state.astro.sunRise.deg.toFixed(1) : '90';
-        const url = `https://earth.google.com/web/@${state.lat.toFixed(6)},${state.lng.toFixed(6)},120a,280d,35y,${hdg}h,72t,0r`;
-        window.open(url, '_blank', 'noopener');
-      });
-
-      const shiftDay = (delta) => {
-        const d = getStateDate(); d.setDate(d.getDate() + delta);
-        state.dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        dateInput.value = state.dateStr; saveSettings(); recomputeAstro();
-      };
+      document.getElementById('btn-center').addEventListener('click', () => { if (state.mode === '2d') { state.centerLat = state.lat; state.centerLng = state.lng; saveSettings(); } else if (state.mode === '3d' && state.astro.sunRise) state.yaw3d = state.astro.sunRise.deg; else if (state.mode === 'ar' && state.astro.sunRise && !state.sensor.active) state.sensor.heading = state.astro.sunRise.deg; scheduleRender(); });
+      document.getElementById('btn-date').addEventListener('click', () => { const w = datePopover.classList.contains('open'); closeAllPopovers(); if (!w) datePopover.classList.add('open'); });
+      document.getElementById('btn-options').addEventListener('click', () => { const w = optionsPopover.classList.contains('open'); closeAllPopovers(); if (!w) optionsPopover.classList.add('open'); });
+      document.getElementById('opt-sunset-btn').addEventListener('click', () => { state.showSets = !state.showSets; syncUIControls(); saveSettings(); scheduleRender(); });
+      document.getElementById('btn-font-down').addEventListener('click', () => { state.fontScale = Math.max(0.8, Math.round((state.fontScale - 0.1) * 10) / 10); applyFontScale(); saveSettings(); scheduleRender(); });
+      document.getElementById('btn-font-up').addEventListener('click', () => { state.fontScale = Math.min(1.4, Math.round((state.fontScale + 0.1) * 10) / 10); applyFontScale(); saveSettings(); scheduleRender(); });
+      document.querySelectorAll('#fov-chips [data-fov]').forEach((c) => c.addEventListener('click', () => { state.fovFocalMm = Number(c.dataset.fov); syncUIControls(); saveSettings(); scheduleRender(); }));
+      document.getElementById('opt-offset').addEventListener('input', (e) => { state.arOffsetDeg = parseFloat(e.target.value) || 0; document.getElementById('opt-offset-val').textContent = `${state.arOffsetDeg.toFixed(1)}°`; saveSettings(); scheduleRender(); });
+      document.getElementById('opt-pitch3d').addEventListener('input', (e) => { state.pitch3d = parseFloat(e.target.value) || 18; document.getElementById('opt-pitch3d-val').textContent = `${Math.round(state.pitch3d)}°`; saveSettings(); scheduleRender(); });
+      document.getElementById('btn-reload-3d').addEventListener('click', () => { optionsPopover.classList.remove('open'); if (state.mode !== '3d') setViewMode('3d'); loadBuildings3D(true); });
+      document.getElementById('btn-open-earth').addEventListener('click', () => { const h = state.astro.sunRise ? state.astro.sunRise.deg.toFixed(1) : '90'; window.open(`https://earth.google.com/web/@${state.lat.toFixed(6)},${state.lng.toFixed(6)},120a,280d,35y,${h}h,72t,0r`, '_blank', 'noopener'); });
+      const shiftDay = (dlt) => { const d = getStateDate(); d.setDate(d.getDate() + dlt); state.dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; dateInput.value = state.dateStr; saveSettings(); recomputeAstro(); };
       dateInput.addEventListener('change', () => { if (dateInput.value) { state.dateStr = dateInput.value; saveSettings(); recomputeAstro(); } });
       document.getElementById('btn-prev-day').addEventListener('click', () => shiftDay(-1));
       document.getElementById('btn-next-day').addEventListener('click', () => shiftDay(1));
       document.getElementById('btn-today').addEventListener('click', () => { state.dateStr = todayStr(); dateInput.value = state.dateStr; saveSettings(); recomputeAstro(); });
 
-      // Modales
-      const modalHelp = document.getElementById('modal-help');
-      const modalSpots = document.getElementById('modal-spots');
-      const modalCal = document.getElementById('modal-cal');
-
-      document.getElementById('btn-help').addEventListener('click', () => { modalHelp.classList.add('open'); refreshSwStatus(); });
-      document.getElementById('close-help').addEventListener('click', () => modalHelp.classList.remove('open'));
-      modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) modalHelp.classList.remove('open'); });
-
-      document.getElementById('btn-spots').addEventListener('click', () => { renderSpotsList(); modalSpots.classList.add('open'); });
-      document.getElementById('close-spots').addEventListener('click', () => modalSpots.classList.remove('open'));
-      modalSpots.addEventListener('click', (e) => { if (e.target === modalSpots) modalSpots.classList.remove('open'); });
-
-      document.getElementById('btn-calibrate').addEventListener('click', () => { updateCalibrationUI(); modalCal.classList.add('open'); });
-      document.getElementById('close-cal').addEventListener('click', () => modalCal.classList.remove('open'));
-      modalCal.addEventListener('click', (e) => { if (e.target === modalCal) modalCal.classList.remove('open'); });
+      const mH = document.getElementById('modal-help'), mS = document.getElementById('modal-spots'), mC = document.getElementById('modal-cal');
+      document.getElementById('btn-help').addEventListener('click', () => { mH.classList.add('open'); refreshSwStatus(); });
+      document.getElementById('close-help').addEventListener('click', () => mH.classList.remove('open'));
+      mH.addEventListener('click', (e) => { if (e.target === mH) mH.classList.remove('open'); });
+      document.getElementById('btn-spots').addEventListener('click', () => { renderSpotsList(); mS.classList.add('open'); });
+      document.getElementById('close-spots').addEventListener('click', () => mS.classList.remove('open'));
+      mS.addEventListener('click', (e) => { if (e.target === mS) mS.classList.remove('open'); });
+      document.getElementById('btn-calibrate').addEventListener('click', () => { updateCalibrationUI(); mC.classList.add('open'); });
+      document.getElementById('close-cal').addEventListener('click', () => mC.classList.remove('open'));
+      mC.addEventListener('click', (e) => { if (e.target === mC) mC.classList.remove('open'); });
       document.getElementById('btn-req-sensors').addEventListener('click', enableSensors);
-      document.getElementById('btn-reset-offset').addEventListener('click', () => {
-        state.arOffsetDeg = 0; syncUIControls(); saveSettings(); updateCalibrationUI(); scheduleRender();
-        showToast('Desvío restablecido a 0°');
-      });
-
-      document.getElementById('btn-save-spot').addEventListener('click', () => {
-        const inp = document.getElementById('spot-name-input');
-        const name = (inp.value || '').trim() || `Punto ${state.lat.toFixed(3)}, ${state.lng.toFixed(3)}`;
-        const spot = { id: 'sp_' + Date.now(), name, lat: state.lat, lng: state.lng };
-        state.spots.unshift(spot); dbPutSpot(spot); inp.value = ''; renderSpotsList();
-        showToast('Punto guardado en local');
-      });
-
+      document.getElementById('btn-reset-offset').addEventListener('click', () => { state.arOffsetDeg = 0; syncUIControls(); saveSettings(); updateCalibrationUI(); scheduleRender(); showToast('Desvío restablecido a 0°'); });
+      document.getElementById('btn-save-spot').addEventListener('click', () => { const inp = document.getElementById('spot-name-input'); const name = (inp.value || '').trim() || `Punto ${state.lat.toFixed(3)}, ${state.lng.toFixed(3)}`; const spot = { id: 'sp_' + Date.now(), name, lat: state.lat, lng: state.lng }; state.spots.unshift(spot); dbPutSpot(spot); inp.value = ''; renderSpotsList(); showToast('Punto guardado'); });
       document.getElementById('btn-export').addEventListener('click', exportBackup);
       document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
-      document.getElementById('import-file').addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) { handleImportFile(e.target.files[0]); e.target.value = ''; }
-      });
+      document.getElementById('import-file').addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) { handleImportFile(e.target.files[0]); e.target.value = ''; } });
       document.getElementById('btn-install').addEventListener('click', triggerInstall);
       document.getElementById('btn-install-modal').addEventListener('click', triggerInstall);
-      document.getElementById('btn-check-update').addEventListener('click', () => {
-        if (swRegistration) swRegistration.update().then(() => { refreshSwStatus(); showToast('Actualización comprobada'); }).catch(() => showToast('Sin conexión'));
-        else showToast('SW no registrado aún');
-      });
-
+      document.getElementById('btn-check-update').addEventListener('click', () => { if (swRegistration) swRegistration.update().then(() => { refreshSwStatus(); showToast('Actualización comprobada'); }).catch(() => showToast('Sin conexión')); else showToast('SW no registrado'); });
       window.addEventListener('resize', resizeCanvas);
-      window.addEventListener('online', () => { updateNetworkBadge(); scheduleRender(); });
-      window.addEventListener('offline', updateNetworkBadge);
+      window.addEventListener('online', () => { document.getElementById('net-dot').classList.remove('offline'); scheduleRender(); });
+      window.addEventListener('offline', () => document.getElementById('net-dot').classList.add('offline'));
     }
 
     function bootApp() {
-      loadSettings();
-      syncUIControls();
-      bindEvents();
-      initTooltips();
-      resizeCanvas();
-      recomputeAstro();
-      updateNetworkBadge();
+      loadSettings(); syncUIControls(); bindEvents(); initTooltips(); resizeCanvas(); recomputeAstro();
+      document.getElementById('net-dot').classList.toggle('offline', !navigator.onLine);
       updateInstallButtons();
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       openDB().then(() => dbGetAllSpots()).then((s) => { state.spots = s || []; }).catch(() => {});
     }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
-    else bootApp();
-
-    window.addEventListener('load', () => {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').then((reg) => { swRegistration = reg; }).catch(() => {});
-      }
-    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp); else bootApp();
+    window.addEventListener('load', () => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then((r) => { swRegistration = r; }).catch(() => {}); });
   </script>
 </body>
 </html>
