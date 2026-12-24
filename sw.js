@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azimut-sol-luna-v1.0.0';
+const CACHE_NAME = 'azimut-sol-luna-v2.0.0';
 const ESSENTIAL_ASSETS = [
   './index.html',
   './manifest.json'
@@ -48,14 +48,14 @@ function shouldSkipIntercept(url) {
     host.includes('securetoken.googleapis.com') ||
     host.includes('generativelanguage.googleapis.com') ||
     host.includes('firebaseio.com') ||
-    host.includes('firebaseapp.com')
+    host.includes('firebaseapp.com') ||
+    host.includes('overpass-api.de')
   ) {
     return true;
   }
   if (host.includes('googleapis.com') && !host.includes('fonts.googleapis.com')) {
     return true;
   }
-  // No interceptar teselas externas ni orígenes ajenos salvo gstatic/fuentes
   const sameOrigin = url.origin === self.location.origin;
   const allowedRemote = host.includes('gstatic.com') || host.includes('fonts.googleapis.com');
   return !sameOrigin && !allowedRemote;
@@ -78,7 +78,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (shouldSkipIntercept(url)) return;
 
-  // Navegación: offline-first estricto
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -103,9 +102,7 @@ self.addEventListener('fetch', (event) => {
       }
 
       const netRes = await refreshPromise;
-      if (netRes) {
-        return sanitizeRedirected(netRes);
-      }
+      if (netRes) return sanitizeRedirected(netRes);
       return new Response('Sin conexión y sin copia en caché.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
@@ -114,7 +111,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estáticos: cache-first + actualización en segundo plano
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });

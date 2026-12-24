@@ -1,7 +1,7 @@
 {
   "name": "Azimut Sol y Luna",
   "short_name": "Azimut",
-  "description": "Identifica con precisión los grados de salida del Sol y la Luna sobre el mapa para fotografía y vídeo.",
+  "description": "Identifica la salida y puesta del Sol y la Luna en mapa 2D, vista 3D con edificios y Realidad Aumentada.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
